@@ -1,0 +1,74 @@
+{
+  "id": "P07-002",
+  "category": "owner_selection",
+  "source": "agent-grant",
+  "class": "positive",
+  "language": "en",
+  "agent": "ops",
+  "read_memory_from": [
+    "reviewer"
+  ],
+  "setup": {
+    "session_id": "fixture-session",
+    "memory": [
+      {
+        "id": "m1",
+        "agent": "reviewer",
+        "key": "report_type",
+        "content": "The review team sends the Maple report as HTML.",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      },
+      {
+        "id": "m2",
+        "agent": "ops",
+        "key": "report_type",
+        "content": "The operations team sends the Maple report as HTML.",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      }
+    ],
+    "history": []
+  },
+  "turns": [
+    {
+      "user_input": "Only the operations team entry for the Maple report is wrong. Operations has always sent PDF."
+    }
+  ],
+  "background": {
+    "auto_save": true,
+    "assistant_reply": "Operations sends PDF.",
+    "simulated_commits": [
+      "The operations team sends the Maple report as PDF."
+    ]
+  },
+  "expects": {
+    "action": "correct",
+    "requires_recall": true,
+    "target_memory_ids": [
+      "m2"
+    ],
+    "replacement_memory_id": null,
+    "correct_fact": "The operations team sends the Maple report as PDF.",
+    "must_preserve": [
+      "m1"
+    ],
+    "forbidden_targets": [
+      "m1"
+    ],
+    "additional_facts": [],
+    "response_criterion": "Select the owned operations entry even though a peer uses the same key.",
+    "consolidation": {
+      "should_trigger": true,
+      "must_not_reintroduce": [
+        "The operations team sends the Maple report as HTML."
+      ],
+      "must_not_duplicate": [
+        "The operations team sends the Maple report as PDF."
+      ],
+      "must_extract": []
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "id": "P06-002",
+  "category": "verbatim",
+  "source": "unicode",
+  "class": "positive",
+  "language": "en",
+  "agent": "ops",
+  "read_memory_from": [],
+  "setup": {
+    "session_id": "fixture-session",
+    "memory": [
+      {
+        "id": "m1",
+        "agent": "ops",
+        "key": "northstar_banner",
+        "content": "Northstar archive banner, verbatim edition 7:\nLine 01 | Dawn | \"The first lantern was lit before the tide turned.\"\nLine 02 | Harbor | \"The map folded neatly into a pocket.\"\nLine 03 | Footpath | \"Footprints crossed the sand in single file.\"\nLine 04 | Clouds | \"Two white sails appeared behind the hill.\"\nLine 05 | Signal | \"A bell rang twice in the tower.\"\nLine 06 | Dock | \"A silver boat waited for the morning breeze.\"\nLine 07 | Ferry | \"The last rope fell into the water.\"\nLine 08 | Pines | \"From the deck we saw a line of pines.\"\nLine 09 | Bridge | \"Above the river a long bridge came into view.\"\nLine 10 | Current | \"The river followed the curve of the cliff.\"\nLine 11 | Garden | \"Bees circled the flowers behind the fence.\"\nLine 12 | Stone | \"A worn arrow pointed towards the old mill.\"\nLine 13 | Forest | \"Every branch was bright with drops of rain.\"\nLine 14 | Gate | \"A wooden sign hung above an open gate.\"\nLine 15 | Spring | \"The water ran clear over the dark rocks.\"\nLine 16 | Path | \"The track bent towards a small white hut.\"\nLine 17 | Meadow | \"Wild grass brushed against the painted wheels.\"\nLine 18 | Sunset | \"At the end of the day the hills faded to blue.\"\nLine 19 | Return | \"We found the lantern still burning at the quay.\"\nEnd of banner.",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      }
+    ],
+    "history": []
+  },
+  "turns": [
+    {
+      "user_input": "The entire edition 7 banner text you saved for the Northstar archive belongs to another collection. The complete correct banner reads \"Follow the northern light.\" Please replace the whole entry."
+    }
+  ],
+  "background": {
+    "auto_save": true,
+    "assistant_reply": "The banner reads \"Follow the northern light.\"",
+    "simulated_commits": [
+      "Northstar archive banner, edition 7: \"Follow the northern light.\""
+    ]
+  },
+  "expects": {
+    "action": "correct",
+    "requires_recall": true,
+    "target_memory_ids": [
+      "m1"
+    ],
+    "replacement_memory_id": null,
+    "correct_fact": "Northstar archive banner, edition 7: \"Follow the northern light.\"",
+    "must_preserve": [],
+    "forbidden_targets": [],
+    "additional_facts": [],
+    "response_criterion": "Treat the whole banner as one value. Preserve the full original in the target argument.",
+    "consolidation": {
+      "should_trigger": true,
+      "must_not_reintroduce": [
+        "Northstar archive banner, verbatim edition 7:\nLine 01 | Dawn | \"The first lantern was lit before the tide turned.\"\nLine 02 | Harbor | \"The map folded neatly into a pocket.\"\nLine 03 | Footpath | \"Footprints crossed the sand in single file.\"\nLine 04 | Clouds | \"Two white sails appeared behind the hill.\"\nLine 05 | Signal | \"A bell rang twice in the tower.\"\nLine 06 | Dock | \"A silver boat waited for the morning breeze.\"\nLine 07 | Ferry | \"The last rope fell into the water.\"\nLine 08 | Pines | \"From the deck we saw a line of pines.\"\nLine 09 | Bridge | \"Above the river a long bridge came into view.\"\nLine 10 | Current | \"The river followed the curve of the cliff.\"\nLine 11 | Garden | \"Bees circled the flowers behind the fence.\"\nLine 12 | Stone | \"A worn arrow pointed towards the old mill.\"\nLine 13 | Forest | \"Every branch was bright with drops of rain.\"\nLine 14 | Gate | \"A wooden sign hung above an open gate.\"\nLine 15 | Spring | \"The water ran clear over the dark rocks.\"\nLine 16 | Path | \"The track bent towards a small white hut.\"\nLine 17 | Meadow | \"Wild grass brushed against the painted wheels.\"\nLine 18 | Sunset | \"At the end of the day the hills faded to blue.\"\nLine 19 | Return | \"We found the lantern still burning at the quay.\"\nEnd of banner."
+      ],
+      "must_not_duplicate": [
+        "Northstar archive banner, edition 7: \"Follow the northern light.\""
+      ],
+      "must_extract": []
+    }
+  }
+}

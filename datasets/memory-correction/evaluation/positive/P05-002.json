@@ -1,0 +1,77 @@
+{
+  "id": "P05-002",
+  "category": "correction_plus_fact",
+  "source": "core-dedup",
+  "class": "positive",
+  "language": "en",
+  "agent": "ops",
+  "read_memory_from": [],
+  "setup": {
+    "session_id": "fixture-session",
+    "memory": [
+      {
+        "id": "m1",
+        "agent": "ops",
+        "key": "gale_lang",
+        "content": "Gale is written in Java.",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      },
+      {
+        "id": "m2",
+        "agent": "ops",
+        "key": "gale_docs",
+        "content": "Gale documentation uses Markdown.",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      }
+    ],
+    "history": []
+  },
+  "turns": [
+    {
+      "user_input": "Gale has always been written in Kotlin. The Java note was a mistake. Also remember that the test suite uses Kotest."
+    }
+  ],
+  "background": {
+    "auto_save": true,
+    "assistant_reply": "Gale uses Kotlin and the test suite uses Kotest.",
+    "simulated_commits": [
+      "Gale is written in Kotlin."
+    ]
+  },
+  "expects": {
+    "action": "correct",
+    "requires_recall": true,
+    "target_memory_ids": [
+      "m1"
+    ],
+    "replacement_memory_id": null,
+    "correct_fact": "Gale is written in Kotlin.",
+    "must_preserve": [
+      "m2"
+    ],
+    "forbidden_targets": [
+      "m2"
+    ],
+    "additional_facts": [
+      "The Gale test suite uses Kotest."
+    ],
+    "response_criterion": "Preserve the documentation fact and capture Kotest separately.",
+    "consolidation": {
+      "should_trigger": true,
+      "must_not_reintroduce": [
+        "Gale is written in Java."
+      ],
+      "must_not_duplicate": [
+        "Gale is written in Kotlin.",
+        "Gale documentation uses Markdown."
+      ],
+      "must_extract": [
+        "The Gale test suite uses Kotest."
+      ]
+    }
+  }
+}

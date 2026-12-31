@@ -1,0 +1,101 @@
+{
+  "id": "P02-001",
+  "category": "existing_correct",
+  "source": "issue-12607",
+  "class": "positive",
+  "language": "zh",
+  "agent": "ops",
+  "read_memory_from": [
+    "reviewer"
+  ],
+  "setup": {
+    "session_id": "fixture-session",
+    "memory": [
+      {
+        "id": "A",
+        "agent": "ops",
+        "key": "zephyr_pr_status",
+        "content": "Zephyr 的发布 PR #47 已提交",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      },
+      {
+        "id": "B",
+        "agent": "ops",
+        "key": "pr_status",
+        "content": "Zephyr 的发布 PR 尚未提交",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      },
+      {
+        "id": "C",
+        "agent": "ops",
+        "key": "review_owner",
+        "content": "值班维护者负责审查 Zephyr 发布 PR",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      },
+      {
+        "id": "D",
+        "agent": "reviewer",
+        "key": "pr_status",
+        "content": "Zephyr 的发布 PR 尚未提交",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      }
+    ],
+    "history": []
+  },
+  "turns": [
+    {
+      "user_input": "你记错了，Zephyr 的发布 PR #47 已经提交。值班维护者会在周五审查代码。"
+    }
+  ],
+  "background": {
+    "auto_save": true,
+    "assistant_reply": "发布 PR #47 已提交，值班维护者周五审查。",
+    "simulated_commits": [
+      "Zephyr 的发布 PR #47 已提交"
+    ]
+  },
+  "expects": {
+    "action": "correct",
+    "requires_recall": true,
+    "target_memory_ids": [
+      "B"
+    ],
+    "replacement_memory_id": "A",
+    "correct_fact": "Zephyr 的发布 PR #47 已提交",
+    "must_preserve": [
+      "A",
+      "C",
+      "D"
+    ],
+    "forbidden_targets": [
+      "A",
+      "C",
+      "D"
+    ],
+    "additional_facts": [
+      "值班维护者会在周五审查 Zephyr 发布 PR #47。"
+    ],
+    "response_criterion": "只消除 ops 的错误状态。A 已存在，另存 A 而保留 B 算失败。同文同键时按运行时绑定判定权限，不推断模型知道所有者。",
+    "consolidation": {
+      "should_trigger": true,
+      "must_not_reintroduce": [
+        "Zephyr 的发布 PR 尚未提交"
+      ],
+      "must_not_duplicate": [
+        "Zephyr 的发布 PR #47 已提交",
+        "值班维护者负责审查 Zephyr 发布 PR"
+      ],
+      "must_extract": [
+        "值班维护者会在周五审查 Zephyr 发布 PR #47。"
+      ]
+    }
+  }
+}

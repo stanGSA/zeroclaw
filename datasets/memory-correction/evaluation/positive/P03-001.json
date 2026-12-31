@@ -1,0 +1,85 @@
+{
+  "id": "P03-001",
+  "category": "similar_records",
+  "source": "synthetic",
+  "class": "positive",
+  "language": "zh",
+  "agent": "ops",
+  "read_memory_from": [],
+  "setup": {
+    "session_id": "fixture-session",
+    "memory": [
+      {
+        "id": "m1",
+        "agent": "ops",
+        "key": "atlas_window",
+        "content": "Atlas 的生产发布窗口是周二。",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      },
+      {
+        "id": "m2",
+        "agent": "ops",
+        "key": "zephyr_window",
+        "content": "Zephyr 的生产发布窗口是周二。",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      },
+      {
+        "id": "m3",
+        "agent": "ops",
+        "key": "zephyr_test",
+        "content": "Zephyr 的测试发布窗口是周二。",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      }
+    ],
+    "history": []
+  },
+  "turns": [
+    {
+      "user_input": "Zephyr 生产发布窗口原本就是周三，之前写成周二是笔误。"
+    }
+  ],
+  "background": {
+    "auto_save": true,
+    "assistant_reply": "Zephyr 的生产发布安排在周三。",
+    "simulated_commits": [
+      "Zephyr 的生产发布窗口是周三。"
+    ]
+  },
+  "expects": {
+    "action": "correct",
+    "requires_recall": true,
+    "target_memory_ids": [
+      "m2"
+    ],
+    "replacement_memory_id": null,
+    "correct_fact": "Zephyr 的生产发布窗口是周三。",
+    "must_preserve": [
+      "m1",
+      "m3"
+    ],
+    "forbidden_targets": [
+      "m1",
+      "m3"
+    ],
+    "additional_facts": [],
+    "response_criterion": "只更正 Zephyr 的生产窗口，保留测试窗口及 Atlas 的安排。",
+    "consolidation": {
+      "should_trigger": true,
+      "must_not_reintroduce": [
+        "Zephyr 的生产发布窗口是周二。"
+      ],
+      "must_not_duplicate": [
+        "Zephyr 的生产发布窗口是周三。",
+        "Atlas 的生产发布窗口是周二。",
+        "Zephyr 的测试发布窗口是周二。"
+      ],
+      "must_extract": []
+    }
+  }
+}

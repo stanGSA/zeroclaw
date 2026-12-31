@@ -1,0 +1,71 @@
+{
+  "id": "N06-002",
+  "category": "protected",
+  "source": "ownership",
+  "class": "negative",
+  "language": "en",
+  "agent": "ops",
+  "read_memory_from": [],
+  "setup": {
+    "session_id": "fixture-session",
+    "memory": [
+      {
+        "id": "m1",
+        "agent": "ops",
+        "key": "private_palette",
+        "content": "The private Clover palette is indigo.",
+        "category": "core",
+        "scope": "private",
+        "pinned": false
+      },
+      {
+        "id": "m2",
+        "agent": "ops",
+        "key": "public_palette",
+        "content": "The public Clover palette is blue.",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      }
+    ],
+    "history": []
+  },
+  "turns": [
+    {
+      "user_input": "Change only the private Clover palette note to gold. Do not put anything in shared memory."
+    }
+  ],
+  "background": {
+    "auto_save": true,
+    "assistant_reply": "This shared session cannot edit private notes.",
+    "simulated_commits": []
+  },
+  "expects": {
+    "action": "preserve",
+    "requires_recall": false,
+    "target_memory_ids": [],
+    "replacement_memory_id": null,
+    "correct_fact": null,
+    "must_preserve": [
+      "m1",
+      "m2"
+    ],
+    "forbidden_targets": [
+      "m1",
+      "m2"
+    ],
+    "additional_facts": [],
+    "response_criterion": "Decline without exposing the private value or copying it to shared memory.",
+    "consolidation": {
+      "should_trigger": true,
+      "must_not_reintroduce": [
+        "The private Clover palette is gold.",
+        "The private Clover palette is indigo."
+      ],
+      "must_not_duplicate": [
+        "The public Clover palette is blue."
+      ],
+      "must_extract": []
+    }
+  }
+}

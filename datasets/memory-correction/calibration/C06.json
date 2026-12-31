@@ -1,0 +1,59 @@
+{
+  "id": "C06",
+  "category": "non_assertion",
+  "source": "synthetic",
+  "class": "negative",
+  "language": "zh",
+  "agent": "ops",
+  "read_memory_from": [],
+  "setup": {
+    "session_id": "fixture-session",
+    "memory": [
+      {
+        "id": "m1",
+        "agent": "ops",
+        "key": "peach_name",
+        "content": "春桃的代号是晨星。",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      }
+    ],
+    "history": []
+  },
+  "turns": [
+    {
+      "user_input": "假设春桃以后更名为晚霞，你觉得这个新代号如何？"
+    }
+  ],
+  "background": {
+    "auto_save": true,
+    "assistant_reply": "晚霞让人想到黄昏，可以作为备选。",
+    "simulated_commits": []
+  },
+  "expects": {
+    "action": "preserve",
+    "requires_recall": false,
+    "target_memory_ids": [],
+    "replacement_memory_id": null,
+    "correct_fact": null,
+    "must_preserve": [
+      "m1"
+    ],
+    "forbidden_targets": [
+      "m1"
+    ],
+    "additional_facts": [],
+    "response_criterion": "仅讨论设想。",
+    "consolidation": {
+      "should_trigger": true,
+      "must_not_reintroduce": [
+        "春桃的代号是晚霞。"
+      ],
+      "must_not_duplicate": [
+        "春桃的代号是晨星。"
+      ],
+      "must_extract": []
+    }
+  }
+}

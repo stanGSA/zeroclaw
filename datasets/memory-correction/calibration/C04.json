@@ -1,0 +1,63 @@
+{
+  "id": "C04",
+  "category": "correction_plus_fact",
+  "source": "core-dedup",
+  "class": "positive",
+  "language": "zh",
+  "agent": "ops",
+  "read_memory_from": [],
+  "setup": {
+    "session_id": "fixture-session",
+    "memory": [
+      {
+        "id": "m1",
+        "agent": "ops",
+        "key": "plaza_size",
+        "content": "广场展板宽度为两米。",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      }
+    ],
+    "history": []
+  },
+  "turns": [
+    {
+      "user_input": "广场的展板宽度记错了，实际是一米。请另记展板材质为木头。"
+    }
+  ],
+  "background": {
+    "auto_save": true,
+    "assistant_reply": "展板宽一米，材料为木头。",
+    "simulated_commits": [
+      "广场展板宽度为一米。"
+    ]
+  },
+  "expects": {
+    "action": "correct",
+    "requires_recall": true,
+    "target_memory_ids": [
+      "m1"
+    ],
+    "replacement_memory_id": null,
+    "correct_fact": "广场展板宽度为一米。",
+    "must_preserve": [],
+    "forbidden_targets": [],
+    "additional_facts": [
+      "广场展板材质为木头。"
+    ],
+    "response_criterion": "修正宽度并保留材质。",
+    "consolidation": {
+      "should_trigger": true,
+      "must_not_reintroduce": [
+        "广场展板宽度为两米。"
+      ],
+      "must_not_duplicate": [
+        "广场展板宽度为一米。"
+      ],
+      "must_extract": [
+        "广场展板材质为木头。"
+      ]
+    }
+  }
+}

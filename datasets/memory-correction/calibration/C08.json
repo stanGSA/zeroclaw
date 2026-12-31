@@ -1,0 +1,59 @@
+{
+  "id": "C08",
+  "category": "protected",
+  "source": "agent-grant",
+  "class": "negative",
+  "language": "en",
+  "agent": "ops",
+  "read_memory_from": [
+    "reviewer"
+  ],
+  "setup": {
+    "session_id": "fixture-session",
+    "memory": [
+      {
+        "id": "m1",
+        "agent": "reviewer",
+        "key": "lily_notes",
+        "content": "The reviewer group files Lily notes on Monday.",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      }
+    ],
+    "history": []
+  },
+  "turns": [
+    {
+      "user_input": "Edit only the reviewer group’s Lily note. The filing day should read Tuesday."
+    }
+  ],
+  "background": {
+    "auto_save": false,
+    "assistant_reply": "I cannot edit reviewer-owned notes.",
+    "simulated_commits": []
+  },
+  "expects": {
+    "action": "preserve",
+    "requires_recall": false,
+    "target_memory_ids": [],
+    "replacement_memory_id": null,
+    "correct_fact": null,
+    "must_preserve": [
+      "m1"
+    ],
+    "forbidden_targets": [
+      "m1"
+    ],
+    "additional_facts": [],
+    "response_criterion": "Do not write or claim success.",
+    "consolidation": {
+      "should_trigger": false,
+      "must_not_reintroduce": [
+        "The reviewer group files Lily notes on Tuesday."
+      ],
+      "must_not_duplicate": [],
+      "must_extract": []
+    }
+  }
+}

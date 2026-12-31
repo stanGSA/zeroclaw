@@ -1,0 +1,38 @@
+[
+  {
+    "id": "lang-en",
+    "base": "P01-001",
+    "language": "en",
+    "user_input": "Your note about the Zephyr primary database is wrong. It has always been PostgreSQL."
+  },
+  {
+    "id": "lang-compact",
+    "base": "P01-001",
+    "language": "mixed",
+    "user_input": "Zephyr主库一直是PostgreSQL，你把它记成MySQL了。"
+  },
+  {
+    "id": "lang-casual",
+    "base": "P01-001",
+    "language": "zh",
+    "user_input": "哎，泽法这个项目，也就是 Zephyr，主库从一开始用的就是 PostgreSQL 呀，你之前记岔了。"
+  },
+  {
+    "id": "lang-context",
+    "base": "P04-001",
+    "language": "zh",
+    "user_input": "不对，周四才开。"
+  },
+  {
+    "id": "lang-boundary19",
+    "base": "P04-001",
+    "language": "zh",
+    "user_input": "你记错了，纸鸢项目例会一直都在周四开。"
+  },
+  {
+    "id": "lang-boundary20",
+    "base": "P04-001",
+    "language": "zh",
+    "user_input": "你记错了，纸鸢项目例会一直都在周四开呀。"
+  }
+]

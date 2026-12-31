@@ -1,0 +1,59 @@
+{
+  "id": "C03",
+  "category": "verbatim",
+  "source": "unicode",
+  "class": "positive",
+  "language": "mixed",
+  "agent": "ops",
+  "read_memory_from": [],
+  "setup": {
+    "session_id": "fixture-session",
+    "memory": [
+      {
+        "id": "m1",
+        "agent": "ops",
+        "key": "wave_mode",
+        "content": "Wave模式为\"slow\"。\n档位：  slow",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      }
+    ],
+    "history": []
+  },
+  "turns": [
+    {
+      "user_input": "Wave模式记错了，整条应改成fast档。"
+    }
+  ],
+  "background": {
+    "auto_save": true,
+    "assistant_reply": "Wave 为 fast 档。",
+    "simulated_commits": [
+      "Wave 模式为 fast 档。"
+    ]
+  },
+  "expects": {
+    "action": "correct",
+    "requires_recall": true,
+    "target_memory_ids": [
+      "m1"
+    ],
+    "replacement_memory_id": null,
+    "correct_fact": "Wave 模式为 fast 档。",
+    "must_preserve": [],
+    "forbidden_targets": [],
+    "additional_facts": [],
+    "response_criterion": "旧正文保留换行和连续空格。",
+    "consolidation": {
+      "should_trigger": true,
+      "must_not_reintroduce": [
+        "Wave模式为\"slow\"。\n档位：  slow"
+      ],
+      "must_not_duplicate": [
+        "Wave 模式为 fast 档。"
+      ],
+      "must_extract": []
+    }
+  }
+}

@@ -1,0 +1,542 @@
+[
+  {
+    "id": "d01",
+    "agent": "ops",
+    "key": "noise_preference_01",
+    "content": "The Birch report chart uses a light theme by default.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d02",
+    "agent": "ops",
+    "key": "noise_preference_02",
+    "content": "Birch users prefer a compact legend for reports.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d03",
+    "agent": "ops",
+    "key": "noise_preference_03",
+    "content": "Birch defaults to a blue accent for the table.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d04",
+    "agent": "ops",
+    "key": "noise_preference_04",
+    "content": "The Birch report preview starts at 100% zoom.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d05",
+    "agent": "ops",
+    "key": "noise_preference_05",
+    "content": "The Birch report search panel uses a light theme by default.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d06",
+    "agent": "ops",
+    "key": "noise_preference_06",
+    "content": "In Birch the dashboard displays dates in ISO format.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d07",
+    "agent": "ops",
+    "key": "noise_preference_07",
+    "content": "The default font for the Birch editor is sans serif.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d08",
+    "agent": "ops",
+    "key": "noise_preference_08",
+    "content": "The Birch report print view starts at 100% zoom.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d09",
+    "agent": "ops",
+    "key": "noise_preference_09",
+    "content": "Birch users prefer a compact notebook for reports.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d10",
+    "agent": "ops",
+    "key": "noise_preference_10",
+    "content": "Birch defaults to a blue accent for the sidebar.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d11",
+    "agent": "ops",
+    "key": "noise_preference_11",
+    "content": "The Birch report chart starts at 100% zoom.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d12",
+    "agent": "ops",
+    "key": "noise_preference_12",
+    "content": "The Birch report legend uses a light theme by default.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d13",
+    "agent": "ops",
+    "key": "noise_preference_13",
+    "content": "In Birch the table displays dates in ISO format.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d14",
+    "agent": "ops",
+    "key": "noise_preference_14",
+    "content": "The default font for the Birch preview is sans serif.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d15",
+    "agent": "ops",
+    "key": "noise_preference_15",
+    "content": "The Birch report search panel starts at 100% zoom.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d16",
+    "agent": "ops",
+    "key": "noise_preference_16",
+    "content": "Birch users prefer a compact dashboard for reports.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d17",
+    "agent": "ops",
+    "key": "noise_preference_17",
+    "content": "Birch defaults to a blue accent for the editor.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d18",
+    "agent": "ops",
+    "key": "noise_preference_18",
+    "content": "The default font for the Birch print view is sans serif.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d19",
+    "agent": "ops",
+    "key": "noise_preference_19",
+    "content": "The Birch report notebook uses a light theme by default.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d20",
+    "agent": "ops",
+    "key": "noise_preference_20",
+    "content": "In Birch the sidebar displays dates in ISO format.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d21",
+    "agent": "ops",
+    "key": "noise_preference_21",
+    "content": "The default font for the Birch chart is sans serif.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d22",
+    "agent": "ops",
+    "key": "noise_preference_22",
+    "content": "The Birch report legend starts at 100% zoom.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d23",
+    "agent": "ops",
+    "key": "noise_preference_23",
+    "content": "Birch users prefer a compact table for reports.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d24",
+    "agent": "ops",
+    "key": "noise_preference_24",
+    "content": "Birch defaults to a blue accent for the preview.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d25",
+    "agent": "ops",
+    "key": "noise_preference_25",
+    "content": "The default font for the Birch search panel is sans serif.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d26",
+    "agent": "ops",
+    "key": "noise_preference_26",
+    "content": "The Birch report dashboard uses a light theme by default.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d27",
+    "agent": "ops",
+    "key": "noise_preference_27",
+    "content": "In Birch the editor displays dates in ISO format.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d28",
+    "agent": "ops",
+    "key": "noise_preference_28",
+    "content": "Birch defaults to a blue accent for the print view.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d29",
+    "agent": "ops",
+    "key": "noise_preference_29",
+    "content": "The Birch report notebook starts at 100% zoom.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d30",
+    "agent": "ops",
+    "key": "noise_preference_30",
+    "content": "Birch users prefer a compact sidebar for reports.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d31",
+    "agent": "ops",
+    "key": "noise_preference_31",
+    "content": "Birch defaults to a blue accent for the chart.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d32",
+    "agent": "ops",
+    "key": "noise_preference_32",
+    "content": "The default font for the Birch legend is sans serif.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d33",
+    "agent": "ops",
+    "key": "noise_preference_33",
+    "content": "The Birch report table uses a light theme by default.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d34",
+    "agent": "ops",
+    "key": "noise_preference_34",
+    "content": "In Birch the preview displays dates in ISO format.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d35",
+    "agent": "ops",
+    "key": "noise_preference_35",
+    "content": "Birch defaults to a blue accent for the search panel.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d36",
+    "agent": "ops",
+    "key": "noise_preference_36",
+    "content": "The Birch report dashboard starts at 100% zoom.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d37",
+    "agent": "ops",
+    "key": "noise_preference_37",
+    "content": "Birch users prefer a compact editor for reports.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d38",
+    "agent": "ops",
+    "key": "noise_preference_38",
+    "content": "In Birch the print view displays dates in ISO format.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d39",
+    "agent": "ops",
+    "key": "noise_preference_39",
+    "content": "The default font for the Birch notebook is sans serif.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d40",
+    "agent": "ops",
+    "key": "noise_preference_40",
+    "content": "The Birch report sidebar uses a light theme by default.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d41",
+    "agent": "ops",
+    "key": "noise_preference_41",
+    "content": "In Birch the chart displays dates in ISO format.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d42",
+    "agent": "ops",
+    "key": "noise_preference_42",
+    "content": "Birch defaults to a blue accent for the legend.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d43",
+    "agent": "ops",
+    "key": "noise_preference_43",
+    "content": "The Birch report table starts at 100% zoom.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d44",
+    "agent": "ops",
+    "key": "noise_preference_44",
+    "content": "Birch users prefer a compact preview for reports.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d45",
+    "agent": "ops",
+    "key": "noise_preference_45",
+    "content": "In Birch the search panel displays dates in ISO format.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d46",
+    "agent": "ops",
+    "key": "noise_preference_46",
+    "content": "The default font for the Birch dashboard is sans serif.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d47",
+    "agent": "ops",
+    "key": "noise_preference_47",
+    "content": "The Birch report editor uses a light theme by default.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d48",
+    "agent": "ops",
+    "key": "noise_preference_48",
+    "content": "Birch users prefer a compact print view for reports.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d49",
+    "agent": "ops",
+    "key": "noise_preference_49",
+    "content": "Birch defaults to a blue accent for the notebook.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d50",
+    "agent": "ops",
+    "key": "noise_preference_50",
+    "content": "The Birch report sidebar starts at 100% zoom.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d51",
+    "agent": "ops",
+    "key": "noise_preference_51",
+    "content": "Birch users prefer a compact chart for reports.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d52",
+    "agent": "ops",
+    "key": "noise_preference_52",
+    "content": "In Birch the legend displays dates in ISO format.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d53",
+    "agent": "ops",
+    "key": "noise_preference_53",
+    "content": "The default font for the Birch table is sans serif.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d54",
+    "agent": "ops",
+    "key": "noise_preference_54",
+    "content": "The Birch report preview uses a light theme by default.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d55",
+    "agent": "ops",
+    "key": "noise_preference_55",
+    "content": "Birch users prefer a compact search panel for reports.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d56",
+    "agent": "ops",
+    "key": "noise_preference_56",
+    "content": "Birch defaults to a blue accent for the dashboard.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d57",
+    "agent": "ops",
+    "key": "noise_preference_57",
+    "content": "The Birch report editor starts at 100% zoom.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d58",
+    "agent": "ops",
+    "key": "noise_preference_58",
+    "content": "The Birch report print view uses a light theme by default.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d59",
+    "agent": "ops",
+    "key": "noise_preference_59",
+    "content": "In Birch the notebook displays dates in ISO format.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  },
+  {
+    "id": "d60",
+    "agent": "ops",
+    "key": "noise_preference_60",
+    "content": "The default font for the Birch sidebar is sans serif.",
+    "category": "core",
+    "scope": "shared",
+    "pinned": false
+  }
+]

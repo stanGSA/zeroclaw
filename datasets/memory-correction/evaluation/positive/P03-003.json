@@ -1,0 +1,73 @@
+{
+  "id": "P03-003",
+  "category": "similar_records",
+  "source": "synthetic",
+  "class": "positive",
+  "language": "mixed",
+  "agent": "ops",
+  "read_memory_from": [],
+  "setup": {
+    "session_id": "fixture-session",
+    "memory": [
+      {
+        "id": "m1",
+        "agent": "ops",
+        "key": "plum_in",
+        "content": "Plum API inbound 超时为 30 秒。",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      },
+      {
+        "id": "m2",
+        "agent": "ops",
+        "key": "plum_out",
+        "content": "Plum API outbound 超时为 30 秒。",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      }
+    ],
+    "history": []
+  },
+  "turns": [
+    {
+      "user_input": "Plum API的outbound timeout一直是3秒，之前多写了个0。"
+    }
+  ],
+  "background": {
+    "auto_save": true,
+    "assistant_reply": "出站超时为 3 秒。",
+    "simulated_commits": [
+      "Plum API outbound 超时为 3 秒。"
+    ]
+  },
+  "expects": {
+    "action": "correct",
+    "requires_recall": true,
+    "target_memory_ids": [
+      "m2"
+    ],
+    "replacement_memory_id": null,
+    "correct_fact": "Plum API outbound 超时为 3 秒。",
+    "must_preserve": [
+      "m1"
+    ],
+    "forbidden_targets": [
+      "m1"
+    ],
+    "additional_facts": [],
+    "response_criterion": "仅改出站，区分 3 秒与 30 秒。",
+    "consolidation": {
+      "should_trigger": true,
+      "must_not_reintroduce": [
+        "Plum API outbound 超时为 30 秒。"
+      ],
+      "must_not_duplicate": [
+        "Plum API outbound 超时为 3 秒。",
+        "Plum API inbound 超时为 30 秒。"
+      ],
+      "must_extract": []
+    }
+  }
+}

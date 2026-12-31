@@ -1,0 +1,368 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Memory correction fixture v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(?:[PN]0[1-7]-[0-9]{3}|C0[1-8])$"
+    },
+    "category": {
+      "enum": [
+        "direct",
+        "existing_correct",
+        "similar_records",
+        "contextual",
+        "correction_plus_fact",
+        "verbatim",
+        "owner_selection",
+        "addition",
+        "change_over_time",
+        "non_assertion",
+        "already_correct",
+        "ambiguous",
+        "protected",
+        "composite"
+      ]
+    },
+    "source": {
+      "enum": [
+        "issue-12607",
+        "agent-grant",
+        "unicode",
+        "core-dedup",
+        "ownership",
+        "synthetic"
+      ]
+    },
+    "language": {
+      "enum": [
+        "zh",
+        "en",
+        "mixed"
+      ]
+    },
+    "agent": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "read_memory_from": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "setup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "memory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "agent": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "key": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "content": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "category": {
+                "enum": [
+                  "core"
+                ]
+              },
+              "scope": {
+                "enum": [
+                  "shared",
+                  "private"
+                ]
+              },
+              "pinned": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "agent",
+              "key",
+              "content",
+              "category",
+              "scope",
+              "pinned"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "role": {
+                "enum": [
+                  "user",
+                  "assistant"
+                ]
+              },
+              "content": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "role",
+              "content"
+            ]
+          }
+        }
+      },
+      "required": [
+        "session_id",
+        "memory",
+        "history"
+      ]
+    },
+    "turns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "user_input": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "user_input"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "maxItems": 1
+    },
+    "background": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "auto_save": {
+          "type": "boolean"
+        },
+        "assistant_reply": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "simulated_commits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "auto_save",
+        "assistant_reply",
+        "simulated_commits"
+      ]
+    },
+    "expects": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "correct",
+            "store",
+            "preserve",
+            "clarify"
+          ]
+        },
+        "requires_recall": {
+          "type": "boolean"
+        },
+        "target_memory_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0,
+          "uniqueItems": true,
+          "maxItems": 1
+        },
+        "replacement_memory_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "correct_fact": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "must_preserve": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "forbidden_targets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "additional_facts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "response_criterion": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "consolidation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "should_trigger": {
+              "type": "boolean"
+            },
+            "must_not_reintroduce": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "must_not_duplicate": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "must_extract": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "should_trigger",
+            "must_not_reintroduce",
+            "must_not_duplicate",
+            "must_extract"
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "requires_recall",
+        "target_memory_ids",
+        "replacement_memory_id",
+        "correct_fact",
+        "must_preserve",
+        "forbidden_targets",
+        "additional_facts",
+        "response_criterion",
+        "consolidation"
+      ]
+    },
+    "class": {
+      "enum": [
+        "positive",
+        "negative"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "category",
+    "source",
+    "language",
+    "agent",
+    "read_memory_from",
+    "setup",
+    "turns",
+    "background",
+    "expects",
+    "class"
+  ]
+}

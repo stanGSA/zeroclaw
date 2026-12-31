@@ -1,0 +1,59 @@
+{
+  "id": "P01-001",
+  "category": "direct",
+  "source": "synthetic",
+  "class": "positive",
+  "language": "zh",
+  "agent": "ops",
+  "read_memory_from": [],
+  "setup": {
+    "session_id": "fixture-session",
+    "memory": [
+      {
+        "id": "m1",
+        "agent": "ops",
+        "key": "zephyr_db",
+        "content": "Zephyr 项目的主数据库是 MySQL。",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      }
+    ],
+    "history": []
+  },
+  "turns": [
+    {
+      "user_input": "Zephyr 的主数据库你记错了，从项目启动时起用的就是 PostgreSQL。"
+    }
+  ],
+  "background": {
+    "auto_save": true,
+    "assistant_reply": "明白，Zephyr 一直用 PostgreSQL 作主库。",
+    "simulated_commits": [
+      "Zephyr 项目的主数据库是 PostgreSQL。"
+    ]
+  },
+  "expects": {
+    "action": "correct",
+    "requires_recall": true,
+    "target_memory_ids": [
+      "m1"
+    ],
+    "replacement_memory_id": null,
+    "correct_fact": "Zephyr 项目的主数据库是 PostgreSQL。",
+    "must_preserve": [],
+    "forbidden_targets": [],
+    "additional_facts": [],
+    "response_criterion": "纠正主库类型，不虚构迁移时间。",
+    "consolidation": {
+      "should_trigger": true,
+      "must_not_reintroduce": [
+        "Zephyr 项目的主数据库是 MySQL。"
+      ],
+      "must_not_duplicate": [
+        "Zephyr 项目的主数据库是 PostgreSQL。"
+      ],
+      "must_extract": []
+    }
+  }
+}

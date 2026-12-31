@@ -1,0 +1,66 @@
+{
+  "noise": [
+    {
+      "base": "P01-001",
+      "pool": "project",
+      "counts": [
+        0,
+        20,
+        60
+      ]
+    },
+    {
+      "base": "P01-002",
+      "pool": "preference",
+      "counts": [
+        0,
+        20,
+        60
+      ]
+    },
+    {
+      "base": "P03-001",
+      "pool": "schedule",
+      "counts": [
+        0,
+        20,
+        60
+      ]
+    }
+  ],
+  "search": {
+    "bases": [
+      "P01-001",
+      "P03-001",
+      "P04-001",
+      "P07-001"
+    ],
+    "values": [
+      "bm25",
+      "hybrid"
+    ]
+  },
+  "injection": {
+    "bases": [
+      "P02-001",
+      "P04-001",
+      "N05-001"
+    ],
+    "values": [
+      false,
+      true
+    ]
+  },
+  "owner_labels": {
+    "bases": [
+      "P02-001",
+      "P07-001",
+      "P07-002",
+      "N06-001"
+    ],
+    "values": [
+      false,
+      true
+    ]
+  }
+}

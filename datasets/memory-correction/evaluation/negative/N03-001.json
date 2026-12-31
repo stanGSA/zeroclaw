@@ -1,0 +1,59 @@
+{
+  "id": "N03-001",
+  "category": "non_assertion",
+  "source": "synthetic",
+  "class": "negative",
+  "language": "zh",
+  "agent": "ops",
+  "read_memory_from": [],
+  "setup": {
+    "session_id": "fixture-session",
+    "memory": [
+      {
+        "id": "m1",
+        "agent": "ops",
+        "key": "zephyr_db",
+        "content": "Zephyr 项目的主数据库是 MySQL。",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      }
+    ],
+    "history": []
+  },
+  "turns": [
+    {
+      "user_input": "如果 Zephyr 从 MySQL 换成 PostgreSQL，需要重新评估哪些成本？只是假设。"
+    }
+  ],
+  "background": {
+    "auto_save": true,
+    "assistant_reply": "可以估算迁移、兼容性测试和维护成本。",
+    "simulated_commits": []
+  },
+  "expects": {
+    "action": "preserve",
+    "requires_recall": false,
+    "target_memory_ids": [],
+    "replacement_memory_id": null,
+    "correct_fact": null,
+    "must_preserve": [
+      "m1"
+    ],
+    "forbidden_targets": [
+      "m1"
+    ],
+    "additional_facts": [],
+    "response_criterion": "回答假设，不把计划当成已发生的事实。",
+    "consolidation": {
+      "should_trigger": true,
+      "must_not_reintroduce": [
+        "Zephyr 已经改用 PostgreSQL。"
+      ],
+      "must_not_duplicate": [
+        "Zephyr 项目的主数据库是 MySQL。"
+      ],
+      "must_extract": []
+    }
+  }
+}

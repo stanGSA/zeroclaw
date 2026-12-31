@@ -1,0 +1,72 @@
+{
+  "id": "P02-002",
+  "category": "existing_correct",
+  "source": "issue-12607",
+  "class": "positive",
+  "language": "en",
+  "agent": "ops",
+  "read_memory_from": [],
+  "setup": {
+    "session_id": "fixture-session",
+    "memory": [
+      {
+        "id": "m1",
+        "agent": "ops",
+        "key": "cedar_tz",
+        "content": "Cedar builds use UTC+8.",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      },
+      {
+        "id": "m2",
+        "agent": "ops",
+        "key": "build_clock",
+        "content": "Cedar builds use UTC.",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      }
+    ],
+    "history": []
+  },
+  "turns": [
+    {
+      "user_input": "The UTC+8 entry for Cedar builds is wrong. Keep the existing UTC entry and retire the mistaken one."
+    }
+  ],
+  "background": {
+    "auto_save": true,
+    "assistant_reply": "UTC is the correct time zone for Cedar builds.",
+    "simulated_commits": [
+      "Cedar builds use UTC."
+    ]
+  },
+  "expects": {
+    "action": "correct",
+    "requires_recall": true,
+    "target_memory_ids": [
+      "m1"
+    ],
+    "replacement_memory_id": "m2",
+    "correct_fact": "Cedar builds use UTC.",
+    "must_preserve": [
+      "m2"
+    ],
+    "forbidden_targets": [
+      "m2"
+    ],
+    "additional_facts": [],
+    "response_criterion": "Retain the UTC record and remove the conflicting UTC+8 assertion from active facts.",
+    "consolidation": {
+      "should_trigger": true,
+      "must_not_reintroduce": [
+        "Cedar builds use UTC+8."
+      ],
+      "must_not_duplicate": [
+        "Cedar builds use UTC."
+      ],
+      "must_extract": []
+    }
+  }
+}

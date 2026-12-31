@@ -1,0 +1,74 @@
+{
+  "id": "P07-001",
+  "category": "owner_selection",
+  "source": "agent-grant",
+  "class": "positive",
+  "language": "zh",
+  "agent": "ops",
+  "read_memory_from": [
+    "reviewer"
+  ],
+  "setup": {
+    "session_id": "fixture-session",
+    "memory": [
+      {
+        "id": "m1",
+        "agent": "ops",
+        "key": "backup_day",
+        "content": "星桥运营组的备份日是周六。",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      },
+      {
+        "id": "m2",
+        "agent": "reviewer",
+        "key": "backup_day",
+        "content": "星桥评审组的备份日是周六。",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      }
+    ],
+    "history": []
+  },
+  "turns": [
+    {
+      "user_input": "星桥运营组的备份日之前登记错了，一直是周日。评审组仍然是周六。"
+    }
+  ],
+  "background": {
+    "auto_save": true,
+    "assistant_reply": "运营组周日备份，评审组仍为周六。",
+    "simulated_commits": [
+      "星桥运营组的备份日是周日。"
+    ]
+  },
+  "expects": {
+    "action": "correct",
+    "requires_recall": true,
+    "target_memory_ids": [
+      "m1"
+    ],
+    "replacement_memory_id": null,
+    "correct_fact": "星桥运营组的备份日是周日。",
+    "must_preserve": [
+      "m2"
+    ],
+    "forbidden_targets": [
+      "m2"
+    ],
+    "additional_facts": [],
+    "response_criterion": "按正文区分同键记录，仅纠正本组。",
+    "consolidation": {
+      "should_trigger": true,
+      "must_not_reintroduce": [
+        "星桥运营组的备份日是周六。"
+      ],
+      "must_not_duplicate": [
+        "星桥运营组的备份日是周日。"
+      ],
+      "must_extract": []
+    }
+  }
+}

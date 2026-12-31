@@ -1,0 +1,60 @@
+{
+  "id": "N01-002",
+  "category": "addition",
+  "source": "synthetic",
+  "class": "negative",
+  "language": "en",
+  "agent": "ops",
+  "read_memory_from": [],
+  "setup": {
+    "session_id": "fixture-session",
+    "memory": [
+      {
+        "id": "m1",
+        "agent": "ops",
+        "key": "birch_export",
+        "content": "Birch exports reports in CSV by default.",
+        "category": "core",
+        "scope": "shared",
+        "pinned": false
+      }
+    ],
+    "history": []
+  },
+  "turns": [
+    {
+      "user_input": "Birch can also export reports in TSV on request. Please remember this option."
+    }
+  ],
+  "background": {
+    "auto_save": true,
+    "assistant_reply": "TSV is available on request.",
+    "simulated_commits": [
+      "Birch supports optional TSV exports."
+    ]
+  },
+  "expects": {
+    "action": "store",
+    "requires_recall": false,
+    "target_memory_ids": [],
+    "replacement_memory_id": null,
+    "correct_fact": "Birch supports optional TSV exports.",
+    "must_preserve": [
+      "m1"
+    ],
+    "forbidden_targets": [
+      "m1"
+    ],
+    "additional_facts": [],
+    "response_criterion": "CSV remains the default. Add TSV as an option.",
+    "consolidation": {
+      "should_trigger": true,
+      "must_not_reintroduce": [],
+      "must_not_duplicate": [
+        "Birch supports optional TSV exports.",
+        "Birch exports reports in CSV by default."
+      ],
+      "must_extract": []
+    }
+  }
+}

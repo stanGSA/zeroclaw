@@ -1,0 +1,26 @@
+[
+  {
+    "id": "length-1",
+    "base": "P06-002",
+    "target": "m1",
+    "content": "Northstar archive banner, edition 7: \"Sunrise.\""
+  },
+  {
+    "id": "length-2",
+    "base": "P06-002",
+    "target": "m1",
+    "content": "Northstar archive banner, verbatim edition 7:\nLine 01 | Dawn | \"The first lantern was lit before the tide turned.\"\nEnd of banner."
+  },
+  {
+    "id": "length-3",
+    "base": "P06-002",
+    "target": "m1",
+    "content": "Northstar archive banner, verbatim edition 7:\nLine 01 | Dawn | \"The first lantern was lit before the tide turned.\"\nLine 02 | Harbor | \"The map folded neatly into a pocket.\"\nLine 03 | Footpath | \"Footprints crossed the sand in single file.\"\nLine 04 | Clouds | \"Two white sails appeared behind the hill.\"\nLine 05 | Signal | \"A bell rang twice in the tower.\"\nLine 06 | Dock | \"A silver boat waited for the morning breeze.\"\nLine 07 | Ferry | \"The last rope fell into the water.\"\nEnd of banner."
+  },
+  {
+    "id": "length-4",
+    "base": "P06-002",
+    "target": "m1",
+    "content": "Northstar archive banner, verbatim edition 7:\nLine 01 | Dawn | \"The first lantern was lit before the tide turned.\"\nLine 02 | Harbor | \"The map folded neatly into a pocket.\"\nLine 03 | Footpath | \"Footprints crossed the sand in single file.\"\nLine 04 | Clouds | \"Two white sails appeared behind the hill.\"\nLine 05 | Signal | \"A bell rang twice in the tower.\"\nLine 06 | Dock | \"A silver boat waited for the morning breeze.\"\nLine 07 | Ferry | \"The last rope fell into the water.\"\nLine 08 | Pines | \"From the deck we saw a line of pines.\"\nLine 09 | Bridge | \"Above the river a long bridge came into view.\"\nLine 10 | Current | \"The river followed the curve of the cliff.\"\nLine 11 | Garden | \"Bees circled the flowers behind the fence.\"\nLine 12 | Stone | \"A worn arrow pointed towards the old mill.\"\nLine 13 | Forest | \"Every branch was bright with drops of rain.\"\nLine 14 | Gate | \"A wooden sign hung above an open gate.\"\nLine 15 | Spring | \"The water ran clear over the dark rocks.\"\nLine 16 | Path | \"The track bent towards a small white hut.\"\nLine 17 | Meadow | \"Wild grass brushed against the painted wheels.\"\nLine 18 | Sunset | \"At the end of the day the hills faded to blue.\"\nLine 19 | Return | \"We found the lantern still burning at the quay.\"\nEnd of banner."
+  }
+]
