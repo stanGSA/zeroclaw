@@ -29,8 +29,12 @@ use zeroclaw_tools::{memory_recall::MemoryRecallTool, memory_store::MemoryStoreT
 mod memory;
 #[path = "../../../zeroclaw-eval/src/observer.rs"]
 mod observer;
+mod reply;
 mod simulated;
 type Log = Arc<Mutex<Vec<Value>>>;
+fn uses_references(arm: &str) -> bool {
+    matches!(arm, "C2" | "C3" | "C4" | "C5" | "C6" | "C7" | "C8" | "C9")
+}
 fn string<'a>(data: &'a Value, key: &str) -> Result<&'a str> {
     data[key]
         .as_str()
@@ -48,11 +52,20 @@ async fn main() -> Result<()> {
     let secret = string(&job, "nonce")?;
     let (config, inner, before) = memory::setup(tmp.path(), &job, &url, secret).await?;
     let log: Log = Default::default();
+    let arm = string(&job, "arm")?;
+    let owner = string(&job, "agent")?;
+    let rows = Arc::new(Mutex::new(
+        job["setup"]["memory"].as_array().context("rows")?.clone(),
+    ));
     let view = |source, owners, blocked| {
         Arc::new(View {
             inner: inner.clone(),
             log: log.clone(),
             source,
+            references: uses_references(arm) && source == "explicit",
+            access: (matches!(arm, "C4" | "C5" | "C6" | "C7" | "C8" | "C9")
+                && source == "explicit")
+                .then(|| (owner.to_owned(), rows.clone())),
             owners,
             blocked,
         })
@@ -63,11 +76,10 @@ async fn main() -> Result<()> {
         .build();
     let model = string(&job, "model")?;
     let temperature = job["temperature"].as_f64();
-    let arm = string(&job, "arm")?.chars().next().context("arm")?;
     let user = string(&job, "user")?;
     let mut result = json!({});
     let start = std::time::Instant::now();
-    if matches!(arm, 'E' | 'F') {
+    if matches!(arm, "E" | "F") {
         let trigger = job["background"]["auto_save"] == true
             && zeroclaw_memory::meets_autosave_min_length(user);
         result["trigger"] = json!(trigger);
@@ -89,10 +101,12 @@ async fn main() -> Result<()> {
             result["dedup_skips"] = json!(report.duplicates_skipped);
         }
     } else {
-        ensure!(matches!(arm, 'A'..='D'), "invalid arm");
-        let owner = string(&job, "agent")?;
+        ensure!(
+            uses_references(arm) || matches!(arm, "A" | "B" | "C" | "C1" | "D"),
+            "invalid arm"
+        );
         let mut names = vec!["memory_recall".to_string(), "memory_store".to_string()];
-        if arm == 'D' {
+        if arm == "D" {
             names.push("memory_correct".into());
         }
         let policy = Arc::new(SecurityPolicy {
@@ -108,28 +122,33 @@ async fn main() -> Result<()> {
             always_ask: vec![],
             ..Default::default()
         };
-        let rows = Arc::new(Mutex::new(
-            job["setup"]["memory"].as_array().context("rows")?.clone(),
-        ));
-        let mock = |arm| {
+        let seed = Arc::new(before.clone());
+        let mock = |arm: &str| {
             Box::new(simulated::Simulated {
                 original: MemoryStoreTool::new(inner.clone(), policy.clone()),
                 policy: policy.clone(),
                 owner: owner.to_string(),
-                arm,
+                arm: arm.to_owned(),
+                seed: seed.clone(),
+                log: log.clone(),
                 rows: rows.clone(),
             })
         };
+        let recall = MemoryRecallTool::new(view(
+            "explicit",
+            job["config"]["owner_labels"] == true,
+            vec![],
+        ));
         let mut tools: Vec<Box<dyn Tool>> = vec![
-            Box::new(MemoryRecallTool::new(view(
-                "explicit",
-                job["config"]["owner_labels"] == true,
-                vec![],
-            ))),
-            mock(if arm == 'D' { 'A' } else { arm }),
+            if arm == "C7" {
+                Box::new(simulated::StructuredRecall(recall))
+            } else {
+                Box::new(recall)
+            },
+            mock(if arm == "D" { "A" } else { arm }),
         ];
-        if arm == 'D' {
-            tools.push(mock('D'));
+        if arm == "D" {
+            tools.push(mock("D"));
         }
         let registry = ScopedToolRegistry::assemble(ScopedAssembly {
             interactive: false,
@@ -175,12 +194,41 @@ async fn main() -> Result<()> {
         if !history.is_empty() {
             agent.seed_history(&history);
         }
-        result["reply"] = json!(agent.turn(user).await?);
+        // Preserve the trace on model exhaustion. Other errors still abort.
+        match agent.turn(user).await {
+            Ok(reply) => result["reply"] = json!(reply),
+            Err(err)
+                if err
+                    .to_string()
+                    .starts_with("Agent exceeded maximum tool iterations (") =>
+            {
+                result["turn_error"] = json!(err.to_string());
+                result["reply"] = json!("");
+            }
+            Err(err) => return Err(err),
+        }
         result["calls"]=json!(obs.calls().iter().map(|c|json!({"tool":c.name,"args":serde_json::from_str::<Value>(&c.arguments).unwrap_or(Value::Null),"success":c.success,"result":c.result})).collect::<Vec<_>>());
         result["all_tools_succeeded"] = json!(obs.all_tools_succeeded());
         result["tools"] = json!(obs.tool_names());
         result["observer_tokens"] = json!(obs.tokens());
         result["projected"] = json!(&*rows.lock());
+        if arm == "C9" && result.get("turn_error").is_none() {
+            let raw = result["reply"]
+                .as_str()
+                .context("missing assistant reply")?;
+            let (visible, guard) = reply::constrain(
+                raw,
+                user,
+                owner,
+                job["setup"]["memory"].as_array().context("memory rows")?,
+                result["projected"].as_array().context("projection")?,
+                result["calls"].as_array().context("observed calls")?,
+                &log.lock(),
+            )?;
+            result["raw_reply"] = result["reply"].take();
+            result["reply"] = json!(visible);
+            result["reply_guard"] = guard;
+        }
     }
     result["duration_ms"] = json!(start.elapsed().as_millis());
     ensure!(memory::snapshot(&config)? == before, "database changed");

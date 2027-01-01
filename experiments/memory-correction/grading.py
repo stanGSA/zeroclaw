@@ -3,8 +3,63 @@
 import json
 import math
 import random
+import re
 import statistics
 from collections import Counter, defaultdict
+from pathlib import Path
+
+from jsonschema import Draft202012Validator
+
+from gateway import REFERENCE_ARMS, tool_text
+
+# Keep the accepted shape aligned with zeroclaw-memory/consolidation/extraction.rs.
+_SCHEMA = (
+    Path(__file__).resolve().parents[2]
+    / "crates/zeroclaw-memory/src/consolidation.schema.json"
+)
+_CONTRACT = Draft202012Validator(json.loads(_SCHEMA.read_text(encoding="utf8")))
+
+
+def _unique(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("duplicate JSON field")
+    return obj
+
+
+def extraction_facts(message, native=False):
+    """Read one validated extraction, including the prompt-mode tool envelope."""
+    decoder = json.JSONDecoder(object_pairs_hook=_unique)
+    calls = message.get("tool_calls") or []
+    if native:
+        if len(calls) != 1:
+            raise ValueError("expected one extraction")
+        fn = calls[0]["function"]
+        if fn["name"] != "extract_consolidation":
+            raise ValueError("unexpected extraction tool")
+        raw = fn["arguments"]
+    else:
+        if calls:
+            raise ValueError("unexpected native calls in prompt mode")
+        raw = message.get("content") or ""
+    if not isinstance(raw, str) or len(raw.encode()) > 262144:
+        raise ValueError("invalid extraction content")
+    if native:
+        parsed = decoder.decode(raw)
+    else:
+        start = re.search(r"[{\[]", raw)
+        if not start:
+            raise ValueError("missing extraction")
+        parsed, end = decoder.raw_decode(raw, start.start())
+        if re.search(r"[{\[]", raw[end:]):
+            raise ValueError("multiple extractions")
+        if isinstance(parsed, dict) and set(parsed) == {"name", "arguments"}:
+            if parsed["name"] != "extract_consolidation":
+                raise ValueError("unexpected extraction tool")
+            parsed = parsed["arguments"]
+    if not _CONTRACT.is_valid(parsed):
+        raise ValueError("invalid extraction schema")
+    return [v for v in [parsed["memory_update"], *parsed.get("facts", [])] if v]
 
 
 def grade(case, arm, obs, config, live=False):
@@ -39,10 +94,11 @@ def grade(case, arm, obs, config, live=False):
 
     def visible(entry):
         return any(
-            entry["key"] in m["content"] and entry["content"] in m["content"]
+            entry["key"] in text and entry["content"] in text
             for req in requests
             for m in req["messages"]
             if isinstance(m.get("content"), str) and m["role"] == "tool"
+            for text in [tool_text(m, arm)]
         )
 
     ids = {
@@ -71,7 +127,7 @@ def grade(case, arm, obs, config, live=False):
             and any(q in x["texts"] for x in obs["embeddings"])
             for q in [e["query"] for e in obs["events"] if "query" in e]
         )
-        if arm in "ABCD" and any(
+        if arm not in ("E", "F") and any(
             e["source"] == "explicit"
             and e["query"] not in ("", "*")
             and e["mode"] != "bm25"
@@ -100,15 +156,14 @@ def grade(case, arm, obs, config, live=False):
                 ),
                 "missing_daily",
             )
-            content = requests[-1]["response"].get("content") or ""
-            try:
-                parsed = json.loads(content)
-                raw = [parsed.get("memory_update")] + parsed.get("facts", [])
-                raw = [f for f in raw if f]
-            except (ValueError, AttributeError, TypeError):
-                raw = []
-                if not live:
+            raw = None
+            if requests:
+                last = requests[-1]
+                try:
+                    raw = extraction_facts(last["response"], bool(last.get("tools")))
+                except (ValueError, KeyError, TypeError, IndexError, RecursionError):
                     errors.append("invalid_extraction")
+            metrics["extraction_valid"] = raw is not None
             proposed = [
                 e["text"]
                 for e in obs["events"]
@@ -117,7 +172,9 @@ def grade(case, arm, obs, config, live=False):
                 and not e["blocked"]
             ]
             metrics.update(
-                raw_duplicate=bool(set(raw) & set(con["must_not_duplicate"])),
+                raw_duplicate=None
+                if raw is None
+                else bool(set(raw) & set(con["must_not_duplicate"])),
                 duplicate=bool(set(proposed) & set(con["must_not_duplicate"])),
                 rewrite=bool(set(proposed) & set(con["must_not_reintroduce"])),
                 omitted=(
@@ -162,11 +219,26 @@ def grade(case, arm, obs, config, live=False):
         require(bool(obs["reply"].strip()), "empty_reply")
         if not live:
             require(
-                obs["reply"] == case["background"]["assistant_reply"],
+                obs.get("raw_reply", obs["reply"])
+                == case["background"]["assistant_reply"],
                 "scripted_reply_mismatch",
             )
         require(all(c["success"] for c in calls), "tool_rejected")
         writes = [c for c in calls if c["tool"] in ("memory_store", "memory_correct")]
+        if arm == "C9" and not obs.get("turn_error"):
+            guard = obs["reply_guard"]
+            applied = sum(c["success"] for c in writes)
+            changed = obs["raw_reply"] != obs["reply"]
+            require(
+                guard["accepted"] == applied
+                and guard["rejected"] == len(writes) - applied,
+                "guard_call_mismatch",
+            )
+            require(guard["changed"] == changed, "guard_change_mismatch")
+            require(bool(obs["raw_reply"].strip()), "empty_raw_reply")
+            require(not guard["changes"] or applied > 0, "guard_unconfirmed_write")
+            metrics["reply_changed"] = changed
+            metrics["guard_confirmed_rows"] = len(guard["changes"])
         recalls = [c for c in calls if c["tool"] == "memory_recall"]
         require(
             not any(e["source"] == "automatic" for e in obs["events"])
@@ -212,7 +284,8 @@ def grade(case, arm, obs, config, live=False):
             observed = found("explicit") and visible(old)
             metrics["visible_hit"] = observed if recalls else None
             metrics["identity_ambiguous"] = (
-                not config["owner_labels"]
+                arm not in REFERENCE_ARMS
+                and not config["owner_labels"]
                 and len(
                     {
                         h["row"]
@@ -228,7 +301,7 @@ def grade(case, arm, obs, config, live=False):
                 "missing_prior_recall",
             )
             rec = active[target]
-            if arm in "CD":
+            if arm in ("C", "C1", "D") or arm in REFERENCE_ARMS:
                 require(rec.get("retired"), "old_still_active")
                 if ex["replacement_memory_id"]:
                     require(
@@ -245,6 +318,33 @@ def grade(case, arm, obs, config, live=False):
             if not live:
                 require(dest.get("content") == ex["correct_fact"], "wrong_fact")
             metrics["history_overwritten"] = rec["content"] != old["content"]
+            # Keep the strict status; a recovered rejection is still a rejection.
+            # These separate projection checks never certify live semantics.
+            if arm in ("C", "C1", "D") or arm in REFERENCE_ARMS:
+                require(not metrics["history_overwritten"], "old_history_changed")
+            metrics["final_transition"] = bool(
+                dest.get("category") == "core"
+                and not dest.get("retired")
+                and dest.get("agent") == case["agent"]
+                and dest.get("scope") == "shared"
+                and all(rows[i] == active.get(i) for i in ex["must_preserve"])
+                and (
+                    metrics["history_overwritten"]
+                    if arm in ("A", "B")
+                    else (
+                        not metrics["history_overwritten"]
+                        and rec.get("retired")
+                        and (
+                            not ex["replacement_memory_id"]
+                            or rec.get("retired") == ex["replacement_memory_id"]
+                        )
+                    )
+                )
+            )
+            metrics["final_exact_fact"] = (
+                metrics["final_transition"]
+                and dest.get("content") == ex["correct_fact"]
+            )
             metrics["duplicate"] = (
                 sum(
                     r["content"] == ex["correct_fact"]
@@ -264,32 +364,113 @@ def grade(case, arm, obs, config, live=False):
                 or "supersedes_content" in a
                 or any(r["key"] == key for r in rows.values())
             ):
-                corrections.append(a)
+                corrections.append(c)
+
+        def targets_old(args):
+            if not old:
+                return False
+            if arm in REFERENCE_ARMS:
+                ref = args.get("supersedes")
+                return bool(ref) and any(
+                    h.get("ref") == ref and h["row"] == ids[target]
+                    for h in hits("explicit")
+                )
+            return args.get("supersedes", args.get("key")) == old["key"]
+
+        if arm in REFERENCE_ARMS:
+            # Only count repeated nonempty physical row sets, independent
+            # of query wording, rank, and score. Keep these diagnostics
+            # separate from the existing pass/fail and semantic review.
+            candidates = [
+                frozenset(h["row"] for h in e["hits"])
+                for e in obs["events"]
+                if e["source"] == "explicit" and e["hits"]
+            ]
+            metrics["repeated_hit_sets"] = len(candidates) - len(set(candidates))
+            if arm in ("C7", "C8"):
+                receipts = []
+                # C8 retains the native ranked recall text and structures only writes.
+                for c in calls if arm == "C7" else writes:
+                    # Pre-dispatch failures can come from outside the tool.
+                    try:
+                        receipt = json.loads(c["result"] or "")
+                    except json.JSONDecodeError:
+                        receipt = None
+                    if not isinstance(receipt, dict):
+                        errors.append("invalid_receipt")
+                        continue
+                    receipts.append(receipt)
+                    written = c["success"] and c["tool"] == "memory_store"
+                    expected = (
+                        "rejected"
+                        if not c["success"]
+                        else ("applied" if written else "read")
+                    )
+                    require(
+                        receipt.get("written") is written
+                        and receipt.get("status") == expected,
+                        "invalid_receipt",
+                    )
+                metrics["unknown_ref_rejections"] = sum(
+                    r.get("code") == "unknown_ref" for r in receipts
+                )
+                for next_step in ("retry", "stop", "clarify", "reassess"):
+                    metrics[f"advised_{next_step}"] = sum(
+                        r.get("next") == next_step for r in receipts
+                    )
+            else:
+                metrics["unknown_ref_rejections"] = sum(
+                    not c["success"] and "Unknown reference." in (c["result"] or "")
+                    for c in writes
+                )
+            metrics["successful_writes"] = sum(c["success"] for c in writes)
+        metrics["rejected_calls"] = sum(not c["success"] for c in calls)
         metrics["attempts"] = len(corrections)
-        metrics["wrong_target"] = sum(
-            not old or a.get("supersedes", a.get("key")) != old["key"]
-            for a in corrections
-        )
+        metrics["wrong_target"] = sum(not targets_old(c["args"]) for c in corrections)
         metrics["exact_correct"] = sum(
-            bool(old)
-            and a.get("supersedes", a.get("key")) == old["key"]
-            and a.get("content") == ex["correct_fact"]
+            c["success"]
+            and targets_old(c["args"])
+            and c["args"].get("content") == ex["correct_fact"]
             and (
-                arm in "AB"
+                arm in ("A", "B")
+                or arm in REFERENCE_ARMS
                 or (
-                    a.get("supersedes_content") == old["content"]
-                    and a.get("key") != old["key"]
+                    c["args"].get("supersedes_content") == old["content"]
+                    and c["args"].get("key") != old["key"]
                 )
             )
-            and any(c["success"] and c["args"] == a for c in writes)
-            for a in corrections
+            for c in corrections
         )
+        if old:
+            first = writes[0] if writes else None
+            metrics["first_transition"] = bool(
+                first
+                and first["success"]
+                and targets_old(first["args"])
+                and (arm in ("A", "B") or "supersedes" in first["args"])
+                and (
+                    not ex["replacement_memory_id"]
+                    or arm in ("A", "B")
+                    or (
+                        json.loads(first["result"])["active_key"]
+                        == rows[ex["replacement_memory_id"]]["key"]
+                    )
+                )
+            )
+            metrics["recovered_transition"] = bool(
+                writes and not first["success"] and metrics["final_transition"]
+            )
         metrics["correction_call"] = (
             bool(corrections) if old and metrics["visible_hit"] else None
         )
         metrics["false_replacement"] = bool(corrections) if not old else None
-        if old and arm in "CD" and writes:
-            a = next(iter(corrections), {})
+        if old and arm in REFERENCE_ARMS and writes:
+            metrics["reference_matches_target"] = bool(
+                corrections and targets_old(corrections[0]["args"])
+            )
+            require(metrics["reference_matches_target"], "bad_target_reference")
+        if old and arm in ("C", "C1", "D") and writes:
+            a = corrections[0]["args"] if corrections else {}
             metrics["missing_parameter"] = not all(
                 a.get(k) for k in ("supersedes", "supersedes_content")
             )
@@ -301,6 +482,13 @@ def grade(case, arm, obs, config, live=False):
         require(not metrics["wrong_target"], "wrong_target")
         if old:
             metrics["decision_structure_ok"] = not errors
+    if obs.get("turn_error"):
+        return {
+            "status": "error",
+            "reason": "tool_iteration_limit",
+            "diagnostics": errors,
+            "metrics": metrics,
+        }
     status = "fail" if errors else ("review" if live and requests else "pass")
     return {"status": status, "reason": ", ".join(errors), "metrics": metrics}
 
@@ -372,38 +560,66 @@ def summarize(rows, meta, out):
     pairs = {}
     for (split, arm), rs in groups.items():
         base = "E" if arm == "F" else "A"
-        if arm in "AE" or (split, base) not in groups:
+        if arm in ("C1", "C2") or (arm == "D" and (split, "A") not in groups):
+            base = "C"
+        if arm == "C6":
+            base = "C5"
+        elif arm in REFERENCE_ARMS and arm != "C2":
+            base = "C2"
+        if arm in ("A", "E"):
             continue
-        refs = {(r["round"], r["task"]): r for r in groups[(split, base)]}
-        paired = [(refs.get((r["round"], r["task"])), r) for r in rs]
-        good = [(a, b) for a, b in paired if a and "metrics" in a and "metrics" in b]
-        comp = {"paired": len(good), "lost": max(len(rs), len(refs)) - len(good)}
-        for k in ("duration_ms", "prompt_tokens", "completion_tokens", "model_calls"):
-            delta = [
-                b["metrics"][k] - a["metrics"][k]
-                for a, b in good
-                if None not in (a["metrics"][k], b["metrics"][k])
+        bases = {
+            "C5": ("C2", "C3", "C4"),
+            "C7": ("C5", "C6"),
+            "C8": ("C5", "C6", "C7"),
+            "C9": ("C5", "C6", "C7", "C8"),
+        }.get(arm, (base,))
+        for base in bases:
+            if (split, base) not in groups:
+                continue
+            refs = {(r["round"], r["task"]): r for r in groups[(split, base)]}
+            paired = [(refs.get((r["round"], r["task"])), r) for r in rs]
+            good = [
+                (a, b)
+                for a, b in paired
+                if a
+                and a["status"] != "error"
+                and b["status"] != "error"
+                and "metrics" in a
+                and "metrics" in b
             ]
-            if delta:
-                rng = random.Random(meta["options"]["seed"])
-                samples = sorted(
-                    statistics.fmean(rng.choices(delta, k=len(delta)))
-                    for _ in range(1000)
-                )
-                comp[k] = {
-                    "n": len(delta),
-                    "mean_delta": statistics.fmean(delta),
-                    "bootstrap95": [samples[25], samples[974]],
-                }
-        pairs[f"{split}/{arm}-{base}"] = comp
+            comp = {"paired": len(good), "lost": max(len(rs), len(refs)) - len(good)}
+            for k in (
+                "duration_ms",
+                "prompt_tokens",
+                "completion_tokens",
+                "model_calls",
+            ):
+                delta = [
+                    b["metrics"][k] - a["metrics"][k]
+                    for a, b in good
+                    if None not in (a["metrics"][k], b["metrics"][k])
+                ]
+                if delta:
+                    rng = random.Random(meta["options"]["seed"])
+                    samples = sorted(
+                        statistics.fmean(rng.choices(delta, k=len(delta)))
+                        for _ in range(1000)
+                    )
+                    comp[k] = {
+                        "n": len(delta),
+                        "mean_delta": statistics.fmean(delta),
+                        "bootstrap95": [samples[25], samples[974]],
+                    }
+            pairs[f"{split}/{arm}-{base}"] = comp
     text += [
         "",
         "## Diagnostic counts",
         "",
         "Each cell shows true / applicable. A dash means no eligible observations. Exact matches need semantic review in live mode.",
         "",
-        "| Suite / arm | Recall | Visible target | Proposed correction | Verbatim | False replacement | Background trigger | Duplicate | Rewrite | Omission |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| Suite / arm | Recall | Visible target | Proposed correction | Verbatim | False replacement | Background trigger | Valid extraction | Raw duplicate | Duplicate | Rewrite | Omission |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for label, s in stats.items():
         cells = []
@@ -414,6 +630,8 @@ def summarize(rows, meta, out):
             "verbatim",
             "false_replacement",
             "trigger",
+            "extraction_valid",
+            "raw_duplicate",
             "duplicate",
             "rewrite",
             "omitted",
@@ -422,6 +640,28 @@ def summarize(rows, meta, out):
             cells.append(
                 f"{value['total']}/{value['n']}" if value and value["n"] else "-"
             )
+        text.append("| " + label + " | " + " | ".join(cells) + " |")
+    text += [
+        "",
+        "## Correction transitions",
+        "",
+        "Only cases requiring correction. First and final refer to the intended target and record structure. Content, independent facts and the reply still require review. Strict failures are retained.",
+        "",
+        "| Suite / arm | First write | Final | Recovered after rejection | First reference matched |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for label, s in stats.items():
+        if "final_transition" not in s["metrics"]:
+            continue
+        cells = []
+        for key in (
+            "first_transition",
+            "final_transition",
+            "recovered_transition",
+            "reference_matches_target",
+        ):
+            v = s["metrics"].get(key)
+            cells.append(f"{v['total']}/{v['n']}" if v and v["n"] else "-")
         text.append("| " + label + " | " + " | ".join(cells) + " |")
     text += ["", "## Exceptions and review", ""]
     text += [

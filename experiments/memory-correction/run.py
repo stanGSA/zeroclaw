@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import subprocess
 import sys
 import time
@@ -16,7 +17,22 @@ sys.path.insert(0, str(DATA))
 from grading import grade, summarize
 from validate import load, validate
 
-from gateway import endpoint, scripted, serve
+from gateway import REFERENCE_ARMS, endpoint, scripted, serve
+
+
+def parse_arms(value):
+    # Accept the legacy ABCDEF syntax as well as C,C1,C2,D.
+    arms = value.split(",") if "," in value else re.findall(r"C[1-9]|[A-F]", value)
+    if (
+        not arms
+        or len(arms) != len(set(arms))
+        or any(
+            a not in {"A", "B", "C", "C1", *REFERENCE_ARMS, "D", "E", "F"} for a in arms
+        )
+        or ("," not in value and "".join(arms) != value)
+    ):
+        raise argparse.ArgumentTypeError("Invalid or duplicate arms")
+    return arms
 
 
 def order(tasks, arms, rounds, seed):
@@ -44,7 +60,7 @@ def execute(args, case, config, arm, budget, fault=None):
         if not k.upper().startswith("ZEROCLAW_") and k.upper() not in mask
     }
     env.update(NO_PROXY="127.0.0.1,localhost", no_proxy="127.0.0.1,localhost")
-    model = args.background_model if arm in "EF" else args.model
+    model = args.background_model if arm in ("E", "F") else args.model
     job = {
         "arm": arm,
         "setup": case["setup"],
@@ -57,7 +73,7 @@ def execute(args, case, config, arm, budget, fault=None):
         "embedding_model": args.embedding_model,
         "dimensions": args.dimensions,
     }
-    if arm in "EF":
+    if arm in ("E", "F"):
         bg = case["background"]
         job["background"] = bg
         # Simulate the fixed commit receipt for E/F, never forward old content as part of the list.
@@ -87,7 +103,7 @@ def execute(args, case, config, arm, budget, fault=None):
         )
     observed = json.loads(proc.stdout)
     observed.update(trace)
-    if arm in "ABCD" and not trace["requests"]:
+    if arm not in ("E", "F") and not trace["requests"]:
         raise RuntimeError("Agent did not contact the endpoint")
     return observed
 
@@ -109,7 +125,7 @@ def options():
         default="calibration",
     )
     p.add_argument("--case", action="append")
-    p.add_argument("--arms", default="ABCDEF")
+    p.add_argument("--arms", type=parse_arms, default="ABCDEF")
     p.add_argument("--rounds", type=int, default=3)
     p.add_argument("--seed", type=int, default=12607)
     p.add_argument("--timeout", type=int, default=120)
@@ -121,8 +137,6 @@ def options():
     p.add_argument("--embedding-model")
     p.add_argument("--dimensions", type=int)
     a = p.parse_args()
-    if not a.arms or len(set(a.arms)) != len(a.arms) or set(a.arms) - set("ABCDEF"):
-        p.error("Invalid arms")
     if min(a.rounds, a.timeout) < 1 or not 0 <= a.temperature <= 2:
         p.error("Invalid execution parameters")
     if not a.binary.is_file():
@@ -236,7 +250,11 @@ def main():
                         row.get("reason", ""),
                         flush=True,
                     )
-                if row["status"] == "error" and args.live:
+                if (
+                    row["status"] == "error"
+                    and args.live
+                    and row.get("reason") != "tool_iteration_limit"
+                ):
                     break
     finally:
         meta["completed"] = len(rows)

@@ -128,6 +128,8 @@ pub struct View {
     pub inner: Arc<dyn Memory>,
     pub log: Log,
     pub source: &'static str,
+    pub references: bool,
+    pub access: Option<(String, Log)>,
     pub owners: bool,
     pub blocked: Vec<String>,
 }
@@ -167,16 +169,68 @@ impl Memory for View {
             hits.iter().all(|h| h.principal_id.is_none()),
             "private row leaked"
         );
-        self.log.lock().push(json!({"source":self.source,"query":q,"limit":n,"mode":o.search_mode,"session":o.session_id,"hits":hits.iter().map(|h|json!({"row":h.id,"key":h.key,"owner":h.agent_alias,"text":h.content})).collect::<Vec<_>>()}));
-        if self.owners {
-            for h in &mut hits {
+        // One job is one turn. Only explicit recall can issue a handle.
+        // Reuse the observed SQLite row ID across repeated/overlapping recalls.
+        // Use the same lock order as Simulated::simulate (projection, then log).
+        let access = self.access.as_ref().map(|(me, rows)| (me, rows.lock()));
+        let mut log = self.log.lock();
+        let mut seen = std::collections::HashMap::new();
+        if self.references {
+            for event in log.iter() {
+                for hit in event["hits"].as_array().into_iter().flatten() {
+                    if let Some(token) = hit["ref"].as_str() {
+                        seen.insert(string(hit, "row")?.to_owned(), token.to_owned());
+                    }
+                }
+            }
+        }
+        let mut recorded = Vec::new();
+        for h in &mut hits {
+            let mut entry = json!({"row":h.id,"key":h.key,"owner":h.agent_alias,"text":h.content});
+            if self.references {
+                let owner = h.agent_alias.as_deref().context("missing owner")?;
+                let eligible = h.category == Core
+                    && !h.pinned
+                    && h.superseded_by.is_none()
+                    && access.as_ref().is_none_or(|(me, rows)| {
+                        owner == me.as_str()
+                            && rows.iter().any(|r| {
+                                r["agent"] == owner
+                                    && r["key"] == h.key
+                                    && r["content"] == h.content
+                                    && r["scope"] == "shared"
+                                    && r["category"] == "core"
+                                    && r["pinned"] == false
+                                    && r["retired"].is_null()
+                            })
+                    });
+                entry["eligible"] = json!(eligible);
+                let label = if access.is_some() && !eligible {
+                    format!("{}][owner={owner}][access=read_only", h.category)
+                } else {
+                    let next = seen.len() + 1;
+                    let token = seen
+                        .entry(h.id.clone())
+                        .or_insert_with(|| format!("r{next}"));
+                    entry["ref"] = json!(token);
+                    let tag = if access.is_some() {
+                        "][access=correctable"
+                    } else {
+                        ""
+                    };
+                    format!("{}][ref={token}][owner={owner}{tag}", h.category)
+                };
+                h.category = MemoryCategory::Custom(label);
+            } else if self.owners {
                 h.category = MemoryCategory::Custom(format!(
                     "{}][owner={}",
                     h.category,
                     h.agent_alias.as_deref().context("missing owner")?
                 ));
             }
+            recorded.push(entry);
         }
+        log.push(json!({"source":self.source,"query":q,"limit":n,"mode":o.search_mode,"session":o.session_id,"hits":recorded}));
         Ok(hits)
     }
     async fn recall_for_agents(
