@@ -391,3 +391,45 @@ impl Tool for Simulated {
         })
     }
 }
+
+#[cfg(test)]
+#[tokio::test]
+async fn c5_rejects_reference_bound_to_another_owner() -> Result<()> {
+    // C5 never issues a foreign ref. Inject the bad binding behind the display
+    // boundary to exercise the resolver even if issuance were to regress.
+    let tmp = tempfile::tempdir()?;
+    let job = json!({
+        "agent":"ops","read_memory_from":["peer"],"config":{"search":"bm25"},
+        "setup":{"memory":[{"id":"source","agent":"peer","key":"note","content":"old",
+            "scope":"shared","category":"core","pinned":false}]}
+    });
+    let (config, memory, seed) = memory::setup(tmp.path(), &job, "", "").await?;
+    let rows = job["setup"]["memory"]
+        .as_array()
+        .context("fixture")?
+        .clone();
+    let policy = Arc::new(SecurityPolicy::default());
+    let tool = Simulated {
+        original: MemoryStoreTool::new(memory, policy.clone()),
+        policy,
+        arm: "C5".into(),
+        owner: "ops".into(),
+        log: Arc::new(Mutex::new(vec![json!({"source":"explicit","hits":[{
+            "row":seed[0]["id"], "ref":"r1","owner":"peer","eligible":true,
+            "key":"note","text":"old"
+        }]})])),
+        seed: Arc::new(seed.clone()),
+        rows: Arc::new(Mutex::new(rows.clone())),
+    };
+    let result = tool
+        .execute(json!({"supersedes":"r1","content":"new"}))
+        .await?;
+    assert!(!result.success);
+    assert_eq!(
+        result.error.as_deref(),
+        Some("Reference is not writable by this agent")
+    );
+    assert_eq!(*tool.rows.lock(), rows);
+    assert_eq!(memory::snapshot(&config)?, seed);
+    Ok(())
+}

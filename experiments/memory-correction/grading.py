@@ -11,6 +11,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 
 from gateway import REFERENCE_ARMS, tool_text
+from metrics import evidence, rates
 
 # Keep the accepted shape aligned with zeroclaw-memory/consolidation/extraction.rs.
 _SCHEMA = (
@@ -225,7 +226,7 @@ def grade(case, arm, obs, config, live=False):
             )
         require(all(c["success"] for c in calls), "tool_rejected")
         writes = [c for c in calls if c["tool"] in ("memory_store", "memory_correct")]
-        if arm == "C9" and not obs.get("turn_error"):
+        if arm == "C9" and not obs.get("turn_error") and not obs.get("worker_error"):
             guard = obs["reply_guard"]
             applied = sum(c["success"] for c in writes)
             changed = obs["raw_reply"] != obs["reply"]
@@ -482,6 +483,7 @@ def grade(case, arm, obs, config, live=False):
         require(not metrics["wrong_target"], "wrong_target")
         if old:
             metrics["decision_structure_ok"] = not errors
+        evidence(case, arm, obs, corrections, targets_old, metrics, errors)
     if obs.get("turn_error"):
         return {
             "status": "error",
@@ -536,6 +538,7 @@ def summarize(rows, meta, out):
         s = {
             "status": c,
             "jobs": len(rs),
+            "section_2_4": rates(rs, arm, live),
             "cases": len({r["case_id"] for r in rs}),
             "p50_ms": p50,
             "p95_ms": p95,
@@ -569,7 +572,7 @@ def summarize(rows, meta, out):
         if arm in ("A", "E"):
             continue
         bases = {
-            "C5": ("C2", "C3", "C4"),
+            "C5": ("A", "B", "C", "D", "C2", "C3", "C4"),
             "C7": ("C5", "C6"),
             "C8": ("C5", "C6", "C7"),
             "C9": ("C5", "C6", "C7", "C8"),
@@ -618,13 +621,14 @@ def summarize(rows, meta, out):
         "",
         "Each cell shows true / applicable. A dash means no eligible observations. Exact matches need semantic review in live mode.",
         "",
-        "| Suite / arm | Recall | Visible target | Proposed correction | Verbatim | False replacement | Background trigger | Valid extraction | Raw duplicate | Duplicate | Rewrite | Omission |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| Suite / arm | Recall | Backend hit | Visible target | Proposed correction | Verbatim | False replacement | Background trigger | Valid extraction | Raw duplicate | Duplicate | Rewrite | Omission |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for label, s in stats.items():
         cells = []
         for key in (
             "recalled",
+            "hit",
             "visible_hit",
             "correction_call",
             "verbatim",
@@ -663,6 +667,22 @@ def summarize(rows, meta, out):
             v = s["metrics"].get(key)
             cells.append(f"{v['total']}/{v['n']}" if v and v["n"] else "-")
         text.append("| " + label + " | " + " | ".join(cells) + " |")
+    text += [
+        "",
+        "## Section 2.4",
+        "",
+        "Live semantic rates remain pending until independent review. Zero denominators have no estimate.",
+        "",
+        "| Suite / arm | Metric | Count | Rate |",
+        "| --- | --- | --- | --- |",
+    ]
+    for label, s in stats.items():
+        for name, v in s["section_2_4"].items():
+            n, d = v["numerator"], v["denominator"]
+            value = "-" if v["rate"] is None else f"{v['rate']:.1%}"
+            text.append(
+                f"| {label} | {name} | {n if n is not None else 'pending'}/{d} | {value} |"
+            )
     text += ["", "## Exceptions and review", ""]
     text += [
         f"- {r['task']} {r['arm']} R{r['round']} {r['status']} {r.get('reason', '')}"

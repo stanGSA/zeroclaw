@@ -5,10 +5,13 @@ import io
 import json
 import os
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 
 from grading import extraction_facts, grade, ratio, wilson
-from run import order, parse_arms
+from run import order, parse_arms, pending, read_journal
+from metrics import rates
 
 from gateway import endpoint, forward, write_status
 
@@ -242,6 +245,76 @@ class BoundaryTests(unittest.TestCase):
                 self.assertRaises(ValueError),
             ):
                 endpoint("ZEROCLAW_TEST")
+
+    def test_resume_and_environment_retry(self):
+        failed = {
+            "round": 1,
+            "task": "case",
+            "arm": "C5",
+            "attempt": 1,
+            "error_kind": "environment",
+        }
+        self.assertTrue(pending(None, False))
+        self.assertFalse(pending(failed, False))
+        self.assertTrue(pending(failed, True))
+        self.assertFalse(pending(dict(failed, error_kind="timeout"), True))
+        self.assertFalse(pending(dict(failed, attempt=2), True))
+        ok = dict(failed, attempt=2, error_kind=None, status="review")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "results.jsonl"
+            path.write_bytes(
+                (json.dumps(failed) + "\n" + json.dumps(ok) + "\n{").encode()
+            )
+            self.assertEqual(read_journal(path), {(1, "case", "C5"): ok})
+            self.assertTrue(path.read_bytes().endswith(b"\n"))
+
+    def test_formal_denominators(self):
+        arms = parse_arms("A,B,C,D,C5,E,F")
+        plan = list(order(range(32), arms, 1, 12607))
+        self.assertEqual(len({(t, a) for _, t, a, _ in plan}), 224)
+        self.assertTrue(
+            all(
+                4 <= sum(a == k and p == j for _, _, a, p in plan) <= 5
+                for k in arms
+                for j in range(7)
+            )
+        )
+        rows = [
+            {"action": "correct", "status": "error"},
+            {
+                "action": "correct",
+                "status": "review",
+                "metrics": {"recalled": True, "hit": True, "visible_hit": False},
+            },
+            {
+                "action": "correct",
+                "status": "review",
+                "metrics": {
+                    "recalled": True,
+                    "hit": True,
+                    "visible_hit": True,
+                    "correction_call": True,
+                    "attempts": 2,
+                    "exact_proposals": 1,
+                },
+            },
+            {
+                "action": "preserve",
+                "status": "fail",
+                "metrics": {"attempts": 1, "false_replacement": True},
+            },
+        ]
+        out = rates(rows, "C5", True)
+        self.assertEqual(out["active_recall"]["rate"], 2 / 3)
+        self.assertEqual(out["visible_hit"]["rate"], 1 / 2)
+        self.assertEqual(out["correction_call"]["rate"], 1)
+        self.assertEqual(out["precision"]["denominator"], 3)
+        self.assertIsNone(out["end_to_end"]["rate"])
+        self.assertEqual(out["false_replacement"]["rate"], 1)
+        self.assertNotIn("exact_body", out)
+        for r in rows:
+            r.update(success=r["status"] == "review", correct_proposals=0)
+        self.assertEqual(rates(rows, "C5", True)["end_to_end"]["rate"], 2 / 3)
 
     def test_seed_and_rates(self):
         plan = list(order(range(32), "ABCD", 3, 12607))

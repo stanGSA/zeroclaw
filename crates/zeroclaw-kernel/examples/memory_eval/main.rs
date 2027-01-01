@@ -194,7 +194,7 @@ async fn main() -> Result<()> {
         if !history.is_empty() {
             agent.seed_history(&history);
         }
-        // Preserve the trace on model exhaustion. Other errors still abort.
+        // Preserve completed calls and the projection even when the next request fails.
         match agent.turn(user).await {
             Ok(reply) => result["reply"] = json!(reply),
             Err(err)
@@ -205,14 +205,18 @@ async fn main() -> Result<()> {
                 result["turn_error"] = json!(err.to_string());
                 result["reply"] = json!("");
             }
-            Err(err) => return Err(err),
+            Err(err) => {
+                result["worker_error"] = json!(err.to_string().replace(secret, "[local]"));
+                result["reply"] = json!("");
+            }
         }
         result["calls"]=json!(obs.calls().iter().map(|c|json!({"tool":c.name,"args":serde_json::from_str::<Value>(&c.arguments).unwrap_or(Value::Null),"success":c.success,"result":c.result})).collect::<Vec<_>>());
         result["all_tools_succeeded"] = json!(obs.all_tools_succeeded());
         result["tools"] = json!(obs.tool_names());
         result["observer_tokens"] = json!(obs.tokens());
         result["projected"] = json!(&*rows.lock());
-        if arm == "C9" && result.get("turn_error").is_none() {
+        if arm == "C9" && result.get("turn_error").is_none() && result.get("worker_error").is_none()
+        {
             let raw = result["reply"]
                 .as_str()
                 .context("missing assistant reply")?;

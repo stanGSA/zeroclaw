@@ -162,7 +162,12 @@ def scripted(case, arm, fault=None):
             new["supersedes_content"] += " "
         elif fault == "wrong":
             other = rows["C"]
-            new.update(supersedes=other["key"], supersedes_content=other["content"])
+            if arm in REFERENCE_ARMS:
+                new["supersedes"] = other["key"]
+            else:
+                new.update(supersedes=other["key"], supersedes_content=other["content"])
+        elif fault == "unissued":
+            new["supersedes"] = "no_such_key"
         elif fault == "same":
             new["key"] = old["key"]
         if fault == "skip_recall":
@@ -243,6 +248,8 @@ def forward(prefix, route, body, budget, timeout):
     conn = http.client.HTTPSConnection(url.hostname, url.port, timeout=timeout)
     try:
         budget["used"] += 1
+        if hasattr(budget, "checkpoint"):
+            budget.checkpoint()
         conn.request(
             "POST",
             url.path.rstrip("/") + "/" + route,
@@ -251,6 +258,10 @@ def forward(prefix, route, body, budget, timeout):
         )
         response = conn.getresponse()
         if response.status != 200:
+            if response.status in (400, 413, 422):
+                error = response.read(65536).lower()
+                if b"context" in error or b"exceed_context_size" in error:
+                    raise RuntimeError("context_overflow")
             raise RuntimeError(f"Test provider HTTP {response.status}")
         return json.load(response)
     finally:
@@ -391,6 +402,14 @@ def serve(job, steps, budget, timeout):
                 TypeError,
                 http.client.HTTPException,
             ) as exc:
+                if isinstance(exc, TimeoutError):
+                    trace["error_kind"] = "timeout"
+                elif isinstance(
+                    exc, (ConnectionError, http.client.IncompleteRead)
+                ) or str(exc).startswith("Test provider HTTP 5"):
+                    trace["error_kind"] = "environment"
+                elif str(exc) == "context_overflow":
+                    trace["error_kind"] = "context_overflow"
                 trace["errors"].append(
                     str(exc)
                     if isinstance(exc, (RuntimeError, ValueError))

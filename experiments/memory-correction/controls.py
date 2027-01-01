@@ -48,6 +48,8 @@ def main():
         ("P05-001", "E", "rewrite", "incorrect_rewrite"),
         ("P05-001", "F", "rewrite", "blocked"),
         ("P05-001", "F", "duplicate", "blocked"),
+        ("P02-001", "C5", "unissued", "tool_rejected"),
+        ("P02-001", "C5", "wrong", "protected_record_changed"),
     ]
     for cid, arm, fault, expected in tests:
         case = cases[cid]
@@ -60,6 +62,12 @@ def main():
             )
         else:
             matched = result["status"] == "fail" and expected in result["reason"]
+        if fault == "unissued":
+            matched &= result["metrics"]["unknown_ref_rejections"] == 1
+            matched &= obs["projected"] == case["setup"]["memory"]
+        if arm == "C5" and fault == "wrong":
+            matched &= result["metrics"]["wrong_target"] == 1
+            matched &= obs["calls"][-1]["success"]
         if not matched or not obs["unchanged"]:
             raise AssertionError((cid, arm, fault, expected, result, obs["events"]))
         print(json.dumps([cid, arm, fault, expected, "ok"]))

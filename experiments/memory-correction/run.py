@@ -50,7 +50,7 @@ def order(tasks, arms, rounds, seed):
             block += 1
 
 
-def execute(args, case, config, arm, budget, fault=None):
+def execute(args, case, config, arm, budget, fault=None, partial=None):
     if args.live and fault:
         raise ValueError("Offline controls only")
     mask = {"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"}
@@ -85,6 +85,8 @@ def execute(args, case, config, arm, budget, fault=None):
             ]
     steps = None if args.live else scripted(case, arm, fault)
     with serve(job, steps, budget, args.timeout) as trace:
+        if partial is not None:
+            partial.update(trace)
         proc = subprocess.run(
             [args.binary],
             input=json.dumps(job).encode(),
@@ -93,7 +95,9 @@ def execute(args, case, config, arm, budget, fault=None):
             check=False,
             timeout=args.timeout,
         )
-    if trace["errors"]:
+    if trace["errors"] and (proc.returncode or not trace["requests"]):
+        if partial is not None:
+            partial.update(trace)
         raise RuntimeError(str(trace["errors"]))
     if proc.returncode:
         raise RuntimeError(
@@ -131,12 +135,20 @@ def options():
     p.add_argument("--timeout", type=int, default=120)
     p.add_argument("--temperature", type=float, default=0.0)
     p.add_argument("--live", action="store_true")
+    p.add_argument("--resume", action="store_true")
+    p.add_argument(
+        "--retry-environment",
+        action="store_true",
+        help="On resume also retry each transport/5xx error once",
+    )
     p.add_argument("--max-requests", type=int)
     p.add_argument("--model")
     p.add_argument("--background-model")
     p.add_argument("--embedding-model")
     p.add_argument("--dimensions", type=int)
     a = p.parse_args()
+    if a.retry_environment and not (a.resume and a.live):
+        p.error("--retry-environment requires --resume --live")
     if min(a.rounds, a.timeout) < 1 or not 0 <= a.temperature <= 2:
         p.error("Invalid execution parameters")
     if not a.binary.is_file():
@@ -164,6 +176,35 @@ def options():
     return a
 
 
+class Budget(dict):
+    """Persist reservations before forwarding, including interrupted tasks."""
+
+
+def read_journal(path):
+    # A process can die partway through the last append. Never discard a
+    # newline-terminated record, including a malformed one.
+    records = {}
+    if path.exists():
+        with path.open("rb+") as stream:
+            while line := stream.readline():
+                if not line.endswith(b"\n"):
+                    path.with_suffix(".partial").write_bytes(line)
+                    stream.truncate(stream.tell() - len(line))
+                    break
+                row = json.loads(line)
+                row.pop("observation", None)
+                records[row["round"], row["task"], row["arm"]] = row
+    return records
+
+
+def pending(previous, retry_environment):
+    return previous is None or (
+        retry_environment
+        and previous.get("error_kind") == "environment"
+        and previous["attempt"] == 1
+    )
+
+
 def main():
     args = options()
     cases, variants = validate()
@@ -187,10 +228,15 @@ def main():
     out = args.out.resolve()
     if out.is_relative_to(DATA):
         raise ValueError("Keep results outside the dataset")
-    out.mkdir(parents=True, exist_ok=False)
-    budget = {"used": 0, "limit": args.max_requests}
+    if not args.resume:
+        out.mkdir(parents=True, exist_ok=False)
+    budget = Budget(used=0, limit=args.max_requests)
     meta = {
-        "options": vars(args),
+        "options": {
+            k: v
+            for k, v in vars(args).items()
+            if k not in ("resume", "retry_environment")
+        },
         "tasks": list(tasks),
         "dataset": manifest["version"],
         "manifest_sha256": hashlib.sha256(
@@ -206,18 +252,36 @@ def main():
         "planned": len(tasks) * len(args.arms) * args.rounds,
     }
 
-    def save():
-        (out / "session.json").write_text(
-            json.dumps(meta, indent=2, default=str), encoding="utf8"
-        )
+    session = out / "session.json"
+    journal = out / "results.jsonl"
+    records = {}
+    if args.resume:
+        saved = json.loads(session.read_text(encoding="utf8"))
+        for k, v in json.loads(json.dumps(meta, default=str)).items():
+            if k != "budget" and v != saved[k]:
+                raise ValueError(f"Resume mismatch: {k}")
+        budget["used"] = saved["budget"]["used"]
+        records = read_journal(journal)
 
+    def save():
+        meta["completed"] = len(records)
+        tmp = session.with_suffix(".tmp")
+        tmp.write_text(json.dumps(meta, indent=2, default=str), encoding="utf8")
+        tmp.replace(session)
+
+    budget.checkpoint = save
     save()
-    rows = []
+    environment = {k for k, r in records.items() if r.get("environment_fault")}
     try:
-        with (out / "results.jsonl").open("x", encoding="utf8") as f:
+        with journal.open("a" if args.resume else "x", encoding="utf8") as f:
             for rnd, task, arm, pos in order(tasks, args.arms, args.rounds, args.seed):
-                if args.live and budget["used"] >= budget["limit"]:
+                if args.live and (
+                    budget["used"] >= budget["limit"] or len(environment) > 11
+                ):
                     break
+                key = rnd, task, arm
+                if not pending(records.get(key), args.retry_environment):
+                    continue
                 split, case, config = tasks[task]
                 row = {
                     "round": rnd,
@@ -227,37 +291,57 @@ def main():
                     "split": split,
                     "case_id": case["id"],
                     "config": config,
+                    "action": case["expects"]["action"],
+                    "attempt": 2 if key in records else 1,
                 }
                 start = time.monotonic()
+                before = budget["used"]
+                partial = {}
                 try:
-                    obs = execute(args, case, config, arm, budget)
+                    obs = execute(args, case, config, arm, budget, partial=partial)
                     row["observation"] = obs
                     row.update(grade(case, arm, obs, config, args.live))
-                except (RuntimeError, subprocess.TimeoutExpired, ValueError) as err:
-                    row.update(status="error", reason=str(err))
+                    if obs.get("worker_error") or obs["errors"]:
+                        row.update(
+                            status="error",
+                            error_kind=obs.get("error_kind", "execution"),
+                            reason=str(obs["errors"] or obs["worker_error"]),
+                        )
+                        if "flow_structure" in row.get("metrics", {}):
+                            row["metrics"]["flow_structure"] = False
+                except Exception as err:
+                    # This is the job boundary. Retain failed traces and never
+                    # turn a grading or inference error into a transport retry.
+                    kind = partial.get("error_kind", "execution")
+                    if isinstance(err, subprocess.TimeoutExpired):
+                        kind = "timeout"
+                    row.setdefault("observation", partial)
+                    row.update(status="error", reason=str(err), error_kind=kind)
+                if row.get("error_kind") == "environment":
+                    environment.add(key)
+                row["environment_fault"] = key in environment
+                row["requests_used"] = budget["used"] - before
                 row["secs"] = round(time.monotonic() - start, 4)
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
                 f.flush()
-                rows.append({k: v for k, v in row.items() if k != "observation"})
-                if row["status"] == "error" or len(rows) % 25 == 0:
+                row.pop("observation", None)
+                records[key] = row
+                save()
+                if row["status"] == "error" or len(records) % 25 == 0:
                     print(
-                        len(rows),
+                        len(records),
                         "/",
                         meta["planned"],
-                        task,
-                        arm,
-                        row["status"],
-                        row.get("reason", ""),
+                        "requests",
+                        budget["used"],
+                        "environment",
+                        len(environment),
                         flush=True,
                     )
-                if (
-                    row["status"] == "error"
-                    and args.live
-                    and row.get("reason") != "tool_iteration_limit"
-                ):
-                    break
     finally:
-        meta["completed"] = len(rows)
+        rows = list(records.values())
+        meta["environment_faults"] = len(environment)
+        meta["invalid"] = len(environment) > 11
         save()
         summarize(rows, meta, out)
     if len(rows) != meta["planned"] or any(r["status"] == "error" for r in rows):
