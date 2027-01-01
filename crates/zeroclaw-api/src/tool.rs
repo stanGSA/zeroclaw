@@ -160,6 +160,7 @@ pub struct ToolOutput {
     text: String,
     data: Option<serde_json::Value>,
     attachments: Vec<RenderedMarker>,
+    local_data: bool,
 }
 
 impl ToolOutput {
@@ -169,6 +170,7 @@ impl ToolOutput {
             text: text.into(),
             data: None,
             attachments: Vec::new(),
+            local_data: false,
         }
     }
 
@@ -179,6 +181,7 @@ impl ToolOutput {
             text,
             data: Some(data),
             attachments: Vec::new(),
+            local_data: false,
         }
     }
 
@@ -188,7 +191,14 @@ impl ToolOutput {
             text: text.into(),
             data: Some(data),
             attachments: Vec::new(),
+            local_data: false,
         }
+    }
+
+    /// Keep execution metadata available in process without changing the wire format.
+    pub fn with_local_data(mut self) -> Self {
+        self.local_data = true;
+        self
     }
 
     /// Declare one media attachment produced by this tool. The marker's
@@ -287,19 +297,19 @@ impl PartialEq<String> for ToolOutput {
 
 impl Serialize for ToolOutput {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        match (&self.data, self.attachments.is_empty()) {
+        let data = self.data.as_ref().filter(|_| !self.local_data);
+        match (data, self.attachments.is_empty()) {
             (None, true) => serializer.serialize_str(&self.text),
             _ => {
                 use serde::ser::SerializeStruct;
                 // `data` is an optional field and `attachments` is written
                 // only when non-empty, so the object stays as close to the
                 // pre-attachment wire shape as the content allows.
-                let len = 1
-                    + usize::from(self.data.is_some())
-                    + usize::from(!self.attachments.is_empty());
+                let len =
+                    1 + usize::from(data.is_some()) + usize::from(!self.attachments.is_empty());
                 let mut s = serializer.serialize_struct("ToolOutput", len)?;
                 s.serialize_field("text", &self.text)?;
-                if let Some(data) = &self.data {
+                if let Some(data) = data {
                     s.serialize_field("data", data)?;
                 }
                 if !self.attachments.is_empty() {

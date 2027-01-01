@@ -62,6 +62,13 @@ const CANCELLATION_EVENT_TOOL_ARGS: &str = "{}";
 /// rows, so replay follows the provenance instead of a scalar position.
 type SeededMessage = (ConversationMessage, usize);
 
+struct ConsolidationTarget {
+    memory: Arc<dyn Memory>,
+    provider: String,
+    model: String,
+    writes: zeroclaw_api::memory_traits::TurnMemoryWrites,
+}
+
 /// Terminal result of a `session/prompt` turn, returned by the per-session turn
 /// task after it has already persisted the outcome's transcript while holding
 /// the session lock. The outer handler only needs to render the client-facing
@@ -76,7 +83,7 @@ enum TerminalOutcome {
         final_context_limits: Option<ResolvedContextLimits>,
         fallback_limits: Option<ResolvedContextLimits>,
         safeguard_fallback: Option<SafeguardFallbackNotice>,
-        consolidation_target: Option<(Arc<dyn Memory>, String, String)>,
+        consolidation_target: Option<Box<ConsolidationTarget>>,
     },
     Cancelled {
         persist_error: Option<String>,
@@ -3152,7 +3159,12 @@ impl AcpServer {
                             .context_limits_for_route(&success.provider_name, &success.model)
                     });
                     let consolidation_target = session.consolidation_memory.as_ref().map(|memory| {
-                        (Arc::clone(memory), live_provider_ref.clone(), live_model)
+                        Box::new(ConsolidationTarget {
+                            memory: Arc::clone(memory),
+                            provider: live_provider_ref.clone(),
+                            model: live_model,
+                            writes: success.memory_writes,
+                        })
                     });
                     TerminalOutcome::Success {
                         response: success.response,
@@ -3461,7 +3473,7 @@ impl AcpServer {
 
         // Fire-and-forget post-turn memory consolidation for sessions with a
         // real memory store and `auto_save` enabled (e.g. WebChat sessions).
-        if let Some((mem, consolidation_provider_ref, consolidation_model)) = consolidation_target {
+        if let Some(target) = consolidation_target {
             let consolidation_config = self.config_snapshot();
             let memory_config = consolidation_config.memory.clone();
             let assistant_resp = result_text.clone();
@@ -3469,8 +3481,8 @@ impl AcpServer {
             zeroclaw_spawn::spawn!(async move {
                 let Some((model_provider, model, temperature)) = build_consolidation_model(
                     &consolidation_config,
-                    &consolidation_provider_ref,
-                    &consolidation_model,
+                    &target.provider,
+                    &target.model,
                 ) else {
                     ::zeroclaw_log::record!(
                         INFO,
@@ -3485,14 +3497,15 @@ impl AcpServer {
                     return;
                 };
                 let mut report = zeroclaw_memory::consolidation::ConsolidationReport::default();
-                let result = zeroclaw_memory::consolidation::consolidate_turn_reporting(
+                let result = zeroclaw_memory::consolidation::consolidate_turn_with_writes(
                     model_provider.as_ref(),
                     &model,
                     temperature,
-                    mem.as_ref(),
+                    target.memory.as_ref(),
                     &memory_config,
                     &user_prompt_for_consolidation,
                     &assistant_resp,
+                    &target.writes,
                     &mut report,
                 )
                 .await;
@@ -14867,6 +14880,81 @@ mod tests {
             ));
             assert!(channels.get_channel(foreign).is_none());
         }
+    }
+
+    #[tokio::test]
+    async fn acp_same_turn_store_reaches_consolidation() {
+        use wiremock::{Mock, MockServer, ResponseTemplate, matchers::path};
+        let mock = MockServer::start().await;
+        Mock::given(path("/v1/messages")).respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "model":"claude-test", "stop_reason":"end_turn",
+            "content":[{"type":"text","text":r#"{"history_entry":"planned","memory_update":"Ship on Friday"}"#}]
+        }))).mount(&mock).await;
+        let cwd = tempfile::tempdir().unwrap();
+        let mut cfg = make_test_config(cwd.path());
+        cfg.memory.backend = "sqlite".into();
+        cfg.memory.auto_save = true;
+        cfg.memory.dedup_on_write = false;
+        let base = &mut cfg
+            .providers
+            .models
+            .anthropic
+            .get_mut("default")
+            .unwrap()
+            .base;
+        base.uri = Some(mock.uri());
+        base.api_key = Some("fixture".into());
+        cfg.risk_profiles
+            .get_mut("default")
+            .unwrap()
+            .auto_approve
+            .push("memory_store".into());
+        let (tx, _rx) = mpsc::channel(64);
+        let server = Arc::new(
+            AcpServer::new_with_writer(cfg, AcpServerConfig::default(), tx)
+                .with_allow_webchat_policy(true),
+        );
+        let new = server
+            .handle_session_new(
+                &serde_json::json!({"agentAlias":"test-agent","interactionSurface":"webchat"}),
+            )
+            .await
+            .unwrap();
+        let id = new["sessionId"].as_str().unwrap();
+        let session = server.sessions.lock().await.get(id).unwrap().clone();
+        let memory = {
+            let mut active = session.session.lock().await;
+            active
+                .agent
+                .set_model_provider(Box::new(super::super::tests::StoreProvider::default()));
+            active.consolidation_memory.clone().unwrap()
+        };
+        server
+            .handle_session_prompt(
+                &serde_json::json!({"sessionId":id,"prompt":"Remember we ship on Friday."}),
+                &serde_json::json!(1),
+            )
+            .await
+            .unwrap();
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while memory
+                .list(Some(&zeroclaw_memory::MemoryCategory::Daily), None)
+                .await
+                .unwrap()
+                .is_empty()
+            {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
+        assert!(memory.get("release").await.unwrap().is_some());
+        let requests = mock.received_requests().await.unwrap();
+        assert!(requests.iter().any(|r| {
+            r.body_json::<serde_json::Value>().unwrap()["messages"]
+                .to_string()
+                .contains("Saved facts: ")
+        }));
     }
 
     #[tokio::test]

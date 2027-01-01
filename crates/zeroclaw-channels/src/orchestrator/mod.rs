@@ -12399,6 +12399,7 @@ async fn process_channel_message_body(
     let deadline = tokio::time::Instant::now() + Duration::from_secs(timeout_budget_secs);
     let mut completed_turn_messages = Vec::new();
     let recovery = zeroclaw_runtime::agent::loop_::ToolLoopRecovery::default();
+    let mut memory_writes = zeroclaw_api::memory_traits::TurnMemoryWrites::default();
     let scoped_turn = scope_provider_fallback(Box::pin(async {
         let llm_result = zeroclaw_providers::multimodal::scope_ephemeral_images(Box::pin(async {
         loop {
@@ -12414,7 +12415,7 @@ async fn process_channel_message_body(
             loop_knobs.provider_attempt_allowlist = attempt_allowlist.clone();
             // Cancel only this attempt's work; the received token may be the channel generation.
             let tool_loop_cancel = cancellation_token.child_token();
-            let tool_loop = Box::pin(zeroclaw_runtime::agent::loop_::run_tool_call_loop_with_recovery(ToolLoop {
+            let tool_loop = Box::pin(recovery.run_with_writes(ToolLoop {
                 exec: ResolvedAgentExecution::resolve(
                     ResolvedModelAccess {
                         model_provider: active_model_provider.as_ref(),
@@ -12508,7 +12509,7 @@ async fn process_channel_message_body(
                     live_config: Some(ctx.live_config.clone()),
                     memory_owner: ctx.memory.principal_scope(),
                 }),
-            }, &recovery));
+            }, &mut memory_writes));
             // Scope this turn's routing handle so concurrent same-agent turns,
             // which share one SendViaTool, never read each other's routes.
             // After a tool-using turn the ordinary reply is threaded with
@@ -13149,12 +13150,13 @@ async fn process_channel_message_body(
                 zeroclaw_spawn::spawn!(async move {
                     let _lease = autosave_lease;
                     if let Err(e) = memory_strategy
-                        .consolidate_turn(
+                        .consolidate_turn_with_writes(
                             &user_msg,
                             &assistant_resp,
                             model_provider.as_ref(),
                             &model,
                             temperature,
+                            &memory_writes,
                         )
                         .await
                     {
@@ -33807,6 +33809,113 @@ runtime_profile = "hinted"
             !events.contains(&zeroclaw_runtime::agent::loop_::ProgressEvent::FinalizingResponse),
             "a failed turn must not emit FinalizingResponse, got {events:?}"
         );
+    }
+
+    #[derive(Default)]
+    pub(super) struct StoreProvider(AtomicUsize);
+    impl zeroclaw_api::attribution::Attributable for StoreProvider {
+        fn role(&self) -> zeroclaw_api::attribution::Role {
+            zeroclaw_api::attribution::Role::Provider(
+                zeroclaw_api::attribution::ProviderKind::Model(
+                    zeroclaw_api::attribution::ModelProviderKind::Custom,
+                ),
+            )
+        }
+        fn alias(&self) -> &str {
+            "store-provider"
+        }
+    }
+
+    #[async_trait::async_trait]
+    impl ModelProvider for StoreProvider {
+        async fn chat_with_system(
+            &self,
+            _: Option<&str>,
+            message: &str,
+            _: &str,
+            _: Option<f64>,
+        ) -> anyhow::Result<String> {
+            if message.starts_with("Decide whether the assistant should send any visible reply") {
+                return Ok("REPLY".into());
+            }
+            Ok(if self.0.fetch_add(1, Ordering::SeqCst) == 0 {
+                r#"<tool_call>{"name":"memory_store","arguments":{"key":"release","content":"Ship on Friday"}}</tool_call>"#
+            } else { "Stored" }.into())
+        }
+
+        async fn chat_with_attempt_budget(
+            &self,
+            request: zeroclaw_api::model_provider::ChatRequest<'_>,
+            _: &str,
+            _: Option<f64>,
+            _: zeroclaw_api::model_provider::ToolRoundPolicy,
+            budget: &zeroclaw_api::model_provider::GenerationAttemptBudget,
+        ) -> anyhow::Result<zeroclaw_api::model_provider::ChatResponse> {
+            budget.try_spend()?;
+            assert!(
+                request.messages[1]
+                    .content
+                    .ends_with(r#"Saved facts: ["Ship on Friday"]"#)
+            );
+            Ok(zeroclaw_api::model_provider::ChatResponse {
+                text: Some(r#"{"history_entry":"planned","memory_update":"Ship on Friday","facts":["Stage on Thursday"]}"#.into()),
+                tool_calls: vec![], usage: None, reasoning_content: None,
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn channel_same_turn_store_reaches_consolidation() {
+        use zeroclaw_memory::{Memory, MemoryCategory};
+        let tmp = tempfile::tempdir().unwrap();
+        let db = Arc::new(zeroclaw_memory::SqliteMemory::new("sqlite", tmp.path()).unwrap());
+        let owner = db.ensure_agent_uuid("test-agent").await.unwrap();
+        let memory = Arc::new(zeroclaw_memory::AgentScopedMemory::new(db, &owner, []));
+        let tool =
+            zeroclaw_tools::memory_store::MemoryStoreTool::new(memory.clone(), Default::default());
+        let mut ctx = test_runtime_ctx_with_observer_and_tools(
+            Arc::new(DraftRecordingChannel::new(false, false)),
+            Arc::new(StoreProvider::default()),
+            Default::default(),
+            Default::default(),
+            "test-provider",
+            None,
+            Arc::new(NoopObserver),
+            vec![Box::new(tool)],
+        );
+        let runtime = Arc::get_mut(&mut ctx).unwrap();
+        runtime.auto_save_memory = true;
+        runtime.memory = memory.clone();
+        runtime.memory_strategy = Arc::new(
+            zeroclaw_runtime::agent::memory_strategy::DefaultMemoryStrategy::new(
+                memory.clone(),
+                zeroclaw_config::schema::MemoryConfig {
+                    dedup_on_write: false,
+                    consolidation_extract_facts: true,
+                    ..Default::default()
+                },
+                tmp.path(),
+            ),
+        );
+        let mut message = message_sent_hook_test_message();
+        message.content = "Remember we ship on Friday.".into();
+        process_channel_message(ctx, message, CancellationToken::new()).await;
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let rows = memory
+                    .list(Some(&MemoryCategory::Core), None)
+                    .await
+                    .unwrap();
+                if rows.iter().any(|r| r.content == "Stage on Thursday") {
+                    assert_eq!(rows.len(), 2);
+                    assert!(rows.iter().any(|r| r.key == "release"));
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
     }
 
     #[tokio::test]

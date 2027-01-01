@@ -93,10 +93,15 @@ impl Tool for MemoryStoreTool {
             });
         }
 
+        let category_name = category.to_string();
         match self.memory.store(key, content, category, None).await {
             Ok(()) => Ok(ToolResult {
                 success: true,
-                output: format!("Stored memory: {key}").into(),
+                output: ToolOutput::json_with_text(
+                    json!({"action": "store", "key": key, "category": category_name}),
+                    format!("Stored memory: {key}"),
+                )
+                .with_local_data(),
                 error: None,
             }),
             Err(e) => Ok(ToolResult {
@@ -146,6 +151,14 @@ mod tests {
             .unwrap();
         assert!(result.success);
         assert!(result.output.contains("lang"));
+        assert_eq!(
+            result.output.data(),
+            Some(&json!({"action":"store","key":"lang","category":"core"}))
+        );
+        assert_eq!(
+            serde_json::to_value(&result.output).unwrap(),
+            "Stored memory: lang"
+        );
 
         let entry = mem.get("lang").await.unwrap();
         assert!(entry.is_some());

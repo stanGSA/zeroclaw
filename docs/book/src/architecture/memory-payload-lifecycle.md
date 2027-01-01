@@ -47,6 +47,27 @@ control.
 
 ## Consolidation extraction
 
+Channel turns, local WebSocket chat and memory-enabled ACP turns pass successful
+direct Core writes from the built-in `memory_store` to background consolidation.
+The list lives only for that turn. Nested agent and SOP loops and stores inside
+`execute_pipeline` do not contribute. A successful direct forget or purge
+discards the entire list. Conflicting parallel writes exclude that key.
+
+The provider receives only the last saved body per key as JSON after the
+conversation in the user message. The conversation keeps its 4,000-byte budget.
+The JSON has a separate 4,000-byte limit and omits whole entries that do not
+fit. Repair requests retain the list. Fallback history uses the conversation
+alone. With no list, the request is unchanged.
+
+Before applying Core deduplication, merge or conflict handling, consolidation
+skips individual facts and primary updates matching a saved body after trimming
+outer whitespace. This check includes earlier versions and entries omitted for
+size. Write-time redaction applies to the list and to both sides of the comparison.
+For a streamed session, the list retains the redaction requirements of the
+session's memory handle even if the active policy changes before consolidation.
+Daily history and other facts follow their usual paths. Reworded or combined
+facts may still repeat. This mechanism does not resolve contradictions.
+
 Memory consolidation validates a complete extraction before decoding or storing
 its fields. The canonical contract is
 `crates/zeroclaw-memory/src/consolidation.schema.json`, using JSON Schema Draft

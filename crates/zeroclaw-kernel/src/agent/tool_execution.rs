@@ -272,7 +272,7 @@ pub(crate) fn undispatchable_tool_outcome(
         DispatchResolution::Unavailable => false,
         DispatchResolution::Unknown => true,
     };
-    let full_args = call_arguments.to_string();
+    let full_args = log_arguments(call_name, call_arguments).to_string();
     let observable_args =
         (!is_sensitive_session_prompt_tool(call_name)).then_some(full_args.as_str());
     let tool_call_id_owned = tool_call_id.map(str::to_string);
@@ -406,6 +406,8 @@ pub(crate) struct CompletedToolExecution {
     /// Created by the executor only after `Tool::execute` completes. An
     /// unavailable name returns an outcome without dispatch evidence.
     pub(crate) executed_tool_name: Option<String>,
+    /// Taken from the dispatched instance, even if the registry changes later.
+    pub(crate) native_memory: bool,
     /// Only the repetition guard refuses dispatch with abandonment semantics.
     pub(crate) loop_refused: bool,
 }
@@ -450,7 +452,7 @@ async fn execute_one_tool_with_provenance(
     event_tx: Option<&Sender<TurnEvent>>,
     max_tool_result_chars: usize,
 ) -> Result<CompletedToolExecution> {
-    let full_args = call_arguments.to_string();
+    let full_args = log_arguments(call_name, &call_arguments).to_string();
     let sensitive_session_prompt = is_sensitive_session_prompt_tool(call_name);
     let observable_args = (!sensitive_session_prompt).then_some(full_args.clone());
     let tool_call_id_owned = tool_call_id.map(str::to_string);
@@ -468,6 +470,7 @@ async fn execute_one_tool_with_provenance(
         DispatchResolution::Unavailable => {
             return Ok(CompletedToolExecution {
                 executed_tool_name: None,
+                native_memory: false,
                 loop_refused: false,
                 outcome: unavailable_tool_outcome(
                     call_name,
@@ -484,6 +487,7 @@ async fn execute_one_tool_with_provenance(
         DispatchResolution::Unknown => {
             return Ok(CompletedToolExecution {
                 executed_tool_name: None,
+                native_memory: false,
                 loop_refused: false,
                 outcome: unknown_tool_outcome(
                     call_name,
@@ -517,7 +521,7 @@ async fn execute_one_tool_with_provenance(
             format!("tool call: {call_name}"),
             tool_io = zeroclaw_log::writer::ToolLogPayload::capture(tool.name(), call_name, || {
                 super::turn::redact::scrub_credentials_value(::serde_json::json!({
-                    "input": call_arguments,
+                    "input": log_arguments(tool.name(), &call_arguments),
                 }))
             })
         );
@@ -633,7 +637,7 @@ async fn execute_one_tool_with_provenance(
                             tool.name(),
                             call_name,
                             || super::turn::redact::scrub_credentials_value(::serde_json::json!({
-                                "input": call_arguments,
+                                "input": log_arguments(tool.name(), &call_arguments),
                                 "output": r.output,
                             }))
                         )
@@ -652,7 +656,7 @@ async fn execute_one_tool_with_provenance(
                             call_name,
                             || {
                                 super::turn::redact::scrub_credentials_value(::serde_json::json!({
-                                    "input": call_arguments,
+                                    "input": log_arguments(tool.name(), &call_arguments),
                                     "error": r.error.clone().unwrap_or_default(),
                                     "output": r.output,
                                 }))
@@ -801,7 +805,7 @@ async fn execute_one_tool_with_provenance(
                             tool.name(),
                             call_name,
                             || super::turn::redact::scrub_credentials_value(::serde_json::json!({
-                                "input": call_arguments,
+                                "input": log_arguments(tool.name(), &call_arguments),
                                 "error": format!("{e:?}"),
                             }))
                         )
@@ -902,8 +906,26 @@ async fn execute_one_tool_with_provenance(
     outcome.map(|outcome| CompletedToolExecution {
         outcome,
         executed_tool_name: Some(tool.name().to_owned()),
+        native_memory: tool.tool_provenance() == zeroclaw_api::attribution::ToolProvenance::Native
+            && tool.role()
+                == zeroclaw_api::attribution::Role::Tool(
+                    zeroclaw_api::attribution::ToolKind::Memory,
+                ),
         loop_refused: false,
     })
+}
+
+/// Logging and observers only need the key. The tool, approval UI and
+/// receipt signer must still receive the complete arguments.
+pub(crate) fn log_arguments<'a>(
+    name: &str,
+    args: &'a serde_json::Value,
+) -> std::borrow::Cow<'a, serde_json::Value> {
+    if name.trim().eq_ignore_ascii_case("memory_store") {
+        std::borrow::Cow::Owned(serde_json::json!({"key":args["key"]}))
+    } else {
+        std::borrow::Cow::Borrowed(args)
+    }
 }
 
 /// Persistent prompt text is intentionally visible only to the model and an
@@ -1094,6 +1116,7 @@ pub(crate) async fn execute_tools_sequential(
             slots.push(Some(CompletedToolExecution {
                 outcome,
                 executed_tool_name: None,
+                native_memory: false,
                 loop_refused: true,
             }));
             continue;
@@ -2075,6 +2098,129 @@ mod tests {
                 error: Some("old_string not found in file".into()),
             })
         }
+    }
+
+    #[tokio::test]
+    async fn same_turn_writes_require_successful_native_dispatch() {
+        use crate::agent::turn::post_exec::collect_memory_writes;
+        use zeroclaw_api::memory_traits::{Memory, TurnMemoryWrites};
+        use zeroclaw_tools::{
+            memory_forget::MemoryForgetTool, memory_purge::MemoryPurgeTool,
+            memory_store::MemoryStoreTool,
+        };
+        let tmp = tempfile::tempdir().unwrap();
+        let db = Arc::new(zeroclaw_memory::SqliteMemory::new("sqlite", tmp.path()).unwrap());
+        let owner = db.ensure_agent_uuid("writer").await.unwrap();
+        let memory = Arc::new(zeroclaw_memory::AgentScopedMemory::new(db, &owner, []));
+        let registry: Vec<Box<dyn Tool>> = vec![
+            Box::new(MemoryStoreTool::new(memory.clone(), Default::default())),
+            Box::new(MemoryForgetTool::new(memory.clone(), Default::default())),
+            Box::new(MemoryPurgeTool::new(memory, Default::default())),
+        ];
+        let store = |text: &str| {
+            parsed_tool_call_with_args(
+                "memory_store",
+                serde_json::json!({"key":"k","content":text}),
+            )
+        };
+        let mut calls = vec![
+            store("earlier"),
+            store("latest"),
+            parsed_tool_call("memory_store"),
+        ];
+        for category in ["conversation", "daily", "custom"] {
+            calls.push(parsed_tool_call_with_args(
+                "memory_store",
+                serde_json::json!({"category":category,"key":category,"content":"excluded"}),
+            ));
+        }
+        calls.push(parsed_tool_call_with_args(
+            "memory_forget",
+            serde_json::json!({"key":"k"}),
+        ));
+        calls.push(parsed_tool_call_with_args(
+            "memory_purge",
+            serde_json::json!({"session_id":"other"}),
+        ));
+        let dispatch = ToolDispatchContext {
+            tools_registry: &registry,
+            activated_tools: None,
+            excluded_tools: &[],
+            model_switch_callback: None,
+            approval: None,
+            interactive_authorization: false,
+        };
+        let mut results: Vec<_> = super::execute_tools_sequential(
+            &calls,
+            dispatch,
+            &test_turn_meta(),
+            &NoopObserver,
+            None,
+            None,
+            None,
+            0,
+            None,
+        )
+        .await
+        .unwrap()
+        .into_iter()
+        .map(Option::unwrap)
+        .collect();
+        assert!(!results[2].outcome.success);
+        assert!(results[3..].iter().all(|r| r.outcome.success));
+        let mut writes = TurnMemoryWrites::default();
+        collect_memory_writes(Some(&mut writes), &calls[..6], &mut results[..6], false);
+        let (last, old) = writes.entries().next().unwrap();
+        assert_eq!(writes.entries().count(), 1);
+        assert_eq!(last, "latest");
+        assert_eq!(old, ["earlier"]);
+        assert!(!format!("{writes:?}").contains("latest"));
+        assert!(
+            !super::log_arguments("memory_store", &calls[1].arguments)
+                .to_string()
+                .contains("latest")
+        );
+        assert!(results[0].outcome.output_data.is_none());
+        for idx in [6, 7] {
+            let mut deleted = TurnMemoryWrites::default();
+            deleted.record_batch([("k", Some("stored"))], false);
+            collect_memory_writes(
+                Some(&mut deleted),
+                &calls[idx..=idx],
+                &mut results[idx..=idx],
+                false,
+            );
+            deleted.record_batch([("new", Some("later"))], false);
+            assert_eq!(deleted.entries().count(), 0);
+        }
+        let plugin: Vec<Box<dyn Tool>> = vec![Box::new(CountingTool::new(
+            "memory_store",
+            Default::default(),
+        ))];
+        let mut forged = super::execute_tools_sequential(
+            &calls[..1],
+            ToolDispatchContext {
+                tools_registry: &plugin,
+                ..dispatch
+            },
+            &test_turn_meta(),
+            &NoopObserver,
+            None,
+            None,
+            None,
+            0,
+            None,
+        )
+        .await
+        .unwrap()
+        .pop()
+        .unwrap()
+        .unwrap();
+        assert!(!forged.native_memory);
+        forged.outcome.output_data =
+            Some(serde_json::json!({"action":"store","key":"k","category":"core"}));
+        collect_memory_writes(Some(&mut writes), &calls[..1], &mut [forged], false);
+        assert_eq!(writes.entries().next().unwrap().0, "latest");
     }
 
     fn test_turn_meta() -> crate::agent::turn::TurnMeta<'static> {

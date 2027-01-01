@@ -3669,7 +3669,7 @@ async fn process_chat_message(
                         };
                         let mut report =
                             zeroclaw_memory::consolidation::ConsolidationReport::default();
-                        let result = zeroclaw_memory::consolidation::consolidate_turn_reporting(
+                        let result = zeroclaw_memory::consolidation::consolidate_turn_with_writes(
                             model_provider.as_ref(),
                             &model,
                             temperature,
@@ -3677,6 +3677,7 @@ async fn process_chat_message(
                             &memory_config,
                             &user_msg,
                             &assistant_resp,
+                            &outcome.memory_writes,
                             &mut report,
                         )
                         .await;
@@ -5084,12 +5085,18 @@ data: {{\"type\":\"message_stop\"}}\n\n"
                                 .into_response();
                             }
                             assert!(system.contains("memory consolidation engine"));
+                            let history =
+                                if request["messages"].to_string().contains("Saved facts: ") {
+                                    "Foreground facts received."
+                                } else {
+                                    "Discussed local deployment."
+                                };
                             return Json(serde_json::json!({
                                 "model": "claude-test",
                                 "stop_reason": "end_turn",
                                 "content": [{"type": "text", "text":
                                     serde_json::json!({
-                                        "history_entry": "Discussed local deployment.",
+                                        "history_entry": history,
                                         "memory_update": "Prefer staged releases.",
                                         "kind": "preference",
                                         "facts": ["The test cache stores JSON."]
@@ -6499,6 +6506,73 @@ data: {\"type\":\"message_stop\"}\n\n",
                 assert_eq!(entry.kind, Some(kind));
                 assert_eq!(entry.agent_alias.as_deref(), Some("web"));
             }
+            fixture.shutdown();
+        });
+    }
+
+    #[test]
+    fn websocket_same_turn_store_reaches_consolidation() {
+        use zeroclaw_api::memory_traits::MemoryCategory;
+        run_ws_regression("ws-turn-writes", || async {
+            let mut fixture = ParkedTurnFixture::spawn_with(None, None, |config| {
+                config.memory.backend = "sqlite.default".into();
+                config.memory.auto_save = true;
+                config.memory.dedup_on_write = false;
+                config.memory.consolidation_extract_facts = true;
+                config.agents.get_mut("web").unwrap().memory.backend =
+                    zeroclaw_config::multi_agent::MemoryBackendKind::Sqlite;
+                config
+                    .risk_profiles
+                    .get_mut("fixture")
+                    .unwrap()
+                    .auto_approve
+                    .push("memory_store".into());
+            })
+            .await;
+            fixture.script_tool_call(
+                1,
+                "memory_store",
+                serde_json::json!({"key":"cache","content":"The test cache stores JSON."}),
+            );
+            let (mut client, _) = fixture.connect("turn-writes").await;
+            fixture
+                .start_parked_turn(&mut client, "Remember the test cache format.")
+                .await;
+            fixture.release_next();
+            let followup = fixture.next_provider_request().await;
+            assert!(followup.to_string().contains("Stored memory: cache"));
+            fixture.release_next();
+            next_frame_of(&mut client, "done").await;
+            let config = fixture.state.config.read().clone();
+            let memory = resolve_ws_memory_handle(&config, "web")
+                .await
+                .unwrap()
+                .unwrap();
+            tokio::time::timeout(Duration::from_secs(5), async {
+                loop {
+                    let rows = memory
+                        .list(Some(&MemoryCategory::Core), None)
+                        .await
+                        .unwrap();
+                    if rows.iter().any(|r| r.content == "Prefer staged releases.") {
+                        assert_eq!(rows.len(), 2);
+                        assert!(rows.iter().any(|r| r.key == "cache"));
+                        let daily = memory
+                            .list(Some(&MemoryCategory::Daily), None)
+                            .await
+                            .unwrap();
+                        assert!(
+                            daily
+                                .iter()
+                                .any(|row| row.content == "Foreground facts received.")
+                        );
+                        break;
+                    }
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                }
+            })
+            .await
+            .unwrap();
             fixture.shutdown();
         });
     }

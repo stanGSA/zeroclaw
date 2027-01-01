@@ -5,6 +5,7 @@ use super::context::TurnCtx;
 use super::events::StreamDelta;
 use super::redact::scrub_credentials;
 use crate::agent::tool_execution::ToolExecutionOutcome;
+use crate::agent::tool_execution::log_arguments;
 use crate::approval::{ApprovalRequest, ApprovalRequirement, ApprovalResponse};
 use sha2::{Digest, Sha256};
 use std::fmt::Write as _;
@@ -199,7 +200,7 @@ pub(crate) async fn gate_tool_approval(
         };
         mgr.record_decision(
             tool_name,
-            &approval_args,
+            &log_arguments(tool_name, &approval_args),
             &audit_decision,
             &decision_channel,
         );
@@ -249,7 +250,7 @@ pub(crate) async fn gate_tool_approval(
                         "model": ctx.model,
                         "iteration": iteration + 1,
                         "tool": tool_name,
-                        "arguments": scrub_credentials(&approval_args.to_string()),
+                        "arguments": scrub_credentials(&log_arguments(tool_name, &approval_args).to_string()),
                         "result": denied,
                         "trace_id": ctx.turn_id,
                         // Operator-facing only. The remedy lives here rather than
@@ -313,7 +314,7 @@ pub(crate) async fn gate_tool_approval(
                         "model": ctx.model,
                         "iteration": iteration + 1,
                         "tool": tool_name,
-                        "arguments": scrub_credentials(&approval_args.to_string()),
+                        "arguments": scrub_credentials(&log_arguments(tool_name, &approval_args).to_string()),
                         "replaced": true,
                         "output": if session_prompt_mutation {
                             "[Session-prompt replacement omitted from export]".to_string()

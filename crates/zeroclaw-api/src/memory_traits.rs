@@ -997,6 +997,86 @@ pub trait Memory: Send + Sync + crate::attribution::Attributable {
     }
 }
 
+/// Direct writes owned by one foreground turn. Only the final version of
+/// each key may leave the process. No serialization or body-bearing Debug.
+#[derive(Default)]
+pub struct TurnMemoryWrites {
+    versions: std::collections::BTreeMap<String, Option<CoreWrites>>,
+    required_redactions: Vec<String>,
+    invalidated: bool,
+}
+
+#[derive(Default)]
+struct CoreWrites {
+    latest: Option<String>,
+    earlier: Vec<String>,
+}
+
+impl std::fmt::Debug for TurnMemoryWrites {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TurnMemoryWrites")
+            .field("keys", &self.entries().count())
+            .finish()
+    }
+}
+
+impl TurnMemoryWrites {
+    /// A streamed session's memory handle may predate a policy reload.
+    /// Consolidation must honor both its write policy and the current one.
+    pub fn with_redactions(categories: &[String]) -> Self {
+        Self {
+            required_redactions: categories.to_vec(),
+            ..Self::default()
+        }
+    }
+
+    pub fn required_redactions(&self) -> &[String] {
+        &self.required_redactions
+    }
+
+    /// A non-Core store can displace a Core row under the same key.
+    /// A missing history marks a key whose parallel order cannot be recovered.
+    pub fn record_batch<'a>(
+        &mut self,
+        stores: impl IntoIterator<Item = (&'a str, Option<&'a str>)>,
+        parallel: bool,
+    ) {
+        if self.invalidated {
+            return;
+        }
+        let mut seen = std::collections::BTreeMap::new();
+        for (key, content) in stores {
+            let slot = self
+                .versions
+                .entry(key.into())
+                .or_insert_with(|| Some(CoreWrites::default()));
+            if parallel
+                && seen
+                    .insert(key, content)
+                    .is_some_and(|previous| previous != content)
+            {
+                *slot = None;
+            } else if let Some(history) = slot {
+                history.earlier.extend(history.latest.take());
+                history.latest = content.map(str::to_owned);
+            }
+        }
+    }
+
+    pub fn invalidate(&mut self) {
+        self.invalidated = true;
+        self.versions.clear();
+    }
+
+    /// Current body and earlier versions for local comparison only.
+    pub fn entries(&self) -> impl Iterator<Item = (&str, &[String])> {
+        self.versions
+            .values()
+            .flatten()
+            .filter_map(|history| Some((history.latest.as_deref()?, history.earlier.as_slice())))
+    }
+}
+
 /// High-level memory lifecycle policy.
 /// Implemented by strategy objects that wrap one or more `Memory` backends.
 #[async_trait]
@@ -1011,6 +1091,26 @@ pub trait MemoryStrategy: Send + Sync {
         temperature: Option<f64>,
     ) -> anyhow::Result<()>;
 
+    /// Strategies without same-turn deduplication keep the existing path.
+    async fn consolidate_turn_with_writes(
+        &self,
+        user_message: &str,
+        assistant_response: &str,
+        provider: &dyn crate::model_provider::ModelProvider,
+        model: &str,
+        temperature: Option<f64>,
+        _writes: &TurnMemoryWrites,
+    ) -> anyhow::Result<()> {
+        self.consolidate_turn(
+            user_message,
+            assistant_response,
+            provider,
+            model,
+            temperature,
+        )
+        .await
+    }
+
     /// Run memory governance (cleanup, archiving, background consolidation).
     async fn run_governance(&self) -> anyhow::Result<()>;
 }
@@ -1018,6 +1118,24 @@ pub trait MemoryStrategy: Send + Sync {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn same_turn_conflicting_parallel_keys_are_excluded_and_turns_are_independent() {
+        let mut parent = TurnMemoryWrites::default();
+        parent.record_batch([("a", Some("before")), ("b", Some("retained"))], false);
+        parent.record_batch([("a", Some("one")), ("a", Some("two"))], true);
+        for body in ["child", "other principal", "later session"] {
+            let mut other = TurnMemoryWrites::default();
+            other.record_batch([("b", Some(body))], false);
+            assert_eq!(other.entries().next().unwrap().0, body);
+        }
+        assert_eq!(
+            parent.entries().map(|(body, _)| body).collect::<Vec<_>>(),
+            ["retained"]
+        );
+        parent.record_batch([("b", None)], false);
+        assert_eq!(parent.entries().count(), 0);
+    }
 
     #[test]
     fn memory_category_display_outputs_expected_values() {

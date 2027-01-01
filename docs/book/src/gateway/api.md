@@ -311,7 +311,7 @@ Omitting the parameter or setting it to `true` leaves `memory.auto_save` in cont
 
 For a successful turn handled locally, the gateway includes `turn_id` in the `done` frame. If consolidation runs, match this value to the INFO event’s `trace_id`. The event and the frame can arrive in either order. Scoped dashboard sessions that chat through the daemon core receive neither this `turn_id` nor this consolidation record.
 
-The `WS memory consolidation stored` and `WS memory consolidation failed` events include the session key and a report of completed writes. The report lists the daily note key (`daily_key`), new core keys (`core_keys`), keys of existing rows updated by a merge (`merged_keys`) and a count of skipped duplicates (`duplicates_skipped`). These fields omit memory contents. Failure events also include diagnostic error text.
+The `WS memory consolidation stored` and `WS memory consolidation failed` events include the session key and a report of completed writes. The report lists the daily note key (`daily_key`), new core keys (`core_keys`), keys of existing rows updated by a merge (`merged_keys`) and a count of skipped duplicates (`duplicates_skipped`). The count includes each primary update or atomic fact skipped because its trimmed text exactly matches a Core write from the same turn, including an earlier version of that key. These fields omit memory contents. Failure events also include diagnostic error text.
 
 ## Event stream contract
 

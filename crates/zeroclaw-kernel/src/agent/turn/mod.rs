@@ -88,6 +88,7 @@ pub(crate) use stream_consume::consume_provider_streaming_response;
 use tool_specs::IterationToolSpecs;
 pub(crate) use tool_specs::build_iteration_tool_specs;
 pub(crate) use vision_route::{VisionProviderSource, prepare_messages_for_iteration};
+use zeroclaw_api::memory_traits::TurnMemoryWrites;
 
 use crate::agent::execution_tree_budget::{ExecutionTreeBudget, ExecutionTreeReservation};
 use crate::agent::system_prompt::{NATIVE_TOOLS_TASK_FRAMING, NO_TOOLS_TASK_FRAMING};
@@ -2083,6 +2084,7 @@ pub(crate) fn run_tool_call_loop_with_initial_ingress<'a>(
     reported_usage: Option<ReportedRequestUsage>,
     repetition_guard: Option<&'a std::sync::Mutex<repetition::RepetitionGuard>>,
     bridge_profile_effort: bool,
+    writes: Option<&'a mut TurnMemoryWrites>,
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<String>> + Send + 'a>> {
     Box::pin(zeroclaw_providers::multimodal::scope_ephemeral_images(
         Box::pin(zeroclaw_tools::task_ssh::scope(Box::pin(
@@ -2092,6 +2094,7 @@ pub(crate) fn run_tool_call_loop_with_initial_ingress<'a>(
                 reported_usage,
                 repetition_guard,
                 bridge_profile_effort,
+                writes,
             ),
         ))),
     ))
@@ -2100,10 +2103,11 @@ pub(crate) fn run_tool_call_loop_with_initial_ingress<'a>(
 pub(crate) fn run_tool_call_loop_with_guard<'a>(
     p: ToolLoop<'a>,
     repetition_guard: Option<&'a std::sync::Mutex<repetition::RepetitionGuard>>,
+    writes: Option<&'a mut TurnMemoryWrites>,
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<String>> + Send + 'a>> {
     Box::pin(zeroclaw_providers::multimodal::scope_ephemeral_images(
         Box::pin(zeroclaw_tools::task_ssh::scope(Box::pin(
-            run_tool_call_loop_impl(p, None, None, repetition_guard, false),
+            run_tool_call_loop_impl(p, None, None, repetition_guard, false, writes),
         ))),
     ))
 }
@@ -2113,7 +2117,7 @@ pub fn run_tool_call_loop(
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<String>> + Send + '_>> {
     Box::pin(zeroclaw_providers::multimodal::scope_ephemeral_images(
         Box::pin(zeroclaw_tools::task_ssh::scope(Box::pin(
-            run_tool_call_loop_impl(p, None, None, None, false),
+            run_tool_call_loop_impl(p, None, None, None, false, None),
         ))),
     ))
 }
@@ -2128,7 +2132,19 @@ pub fn run_tool_call_loop_with_recovery<'a>(
     p: ToolLoop<'a>,
     recovery: &'a ToolLoopRecovery,
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<String>> + Send + 'a>> {
-    run_tool_call_loop_with_guard(p, Some(&recovery.0))
+    run_tool_call_loop_with_guard(p, Some(&recovery.0), None)
+}
+
+impl ToolLoopRecovery {
+    /// The channel owns both values across route changes. Nested loops
+    /// receive neither the parent's recovery guard nor its write list.
+    pub fn run_with_writes<'a>(
+        &'a self,
+        p: ToolLoop<'a>,
+        writes: &'a mut TurnMemoryWrites,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<String>> + Send + 'a>> {
+        run_tool_call_loop_with_guard(p, Some(&self.0), Some(writes))
+    }
 }
 
 /// The link provenance store to scope over a turn, or `None` when its config
@@ -2158,6 +2174,7 @@ async fn run_tool_call_loop_impl<'a>(
     seed_reported_usage: Option<ReportedRequestUsage>,
     repetition_guard: Option<&'a std::sync::Mutex<repetition::RepetitionGuard>>,
     bridge_profile_effort: bool,
+    writes: Option<&'a mut TurnMemoryWrites>,
 ) -> Result<String> {
     let policy = p.exec.security.cloned().map(Arc::new);
     let store = link_provenance_for_turn(p.exec.config, None);
@@ -2175,6 +2192,7 @@ async fn run_tool_call_loop_impl<'a>(
                         seed_reported_usage,
                         repetition_guard,
                         bridge_profile_effort,
+                        writes,
                     )),
                 ),
             ),
@@ -2188,6 +2206,7 @@ async fn run_tool_call_loop_scoped<'a>(
     seed_reported_usage: Option<ReportedRequestUsage>,
     repetition_guard: Option<&'a std::sync::Mutex<repetition::RepetitionGuard>>,
     bridge_profile_effort: bool,
+    mut writes: Option<&'a mut TurnMemoryWrites>,
 ) -> Result<String> {
     let model_switch_state = p
         .exec
@@ -4497,6 +4516,12 @@ async fn run_tool_call_loop_scoped<'a>(
             }
         }
 
+        post_exec::collect_memory_writes(
+            writes.as_deref_mut(),
+            &executed_completed_calls,
+            &mut executed_completed_outcomes,
+            allow_parallel_execution,
+        );
         let completed_metadata = post_exec::store_executed_outcomes(
             &executed_completed_indices,
             &executed_completed_calls,

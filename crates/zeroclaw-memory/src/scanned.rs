@@ -79,6 +79,26 @@ impl<M: Memory> ::zeroclaw_api::attribution::Attributable for ScannedMemory<M> {
     }
 }
 
+pub(crate) fn redaction_categories<'a>(
+    categories: impl IntoIterator<Item = &'a String>,
+) -> anyhow::Result<Vec<RedactCategory>> {
+    let mut parsed = Vec::new();
+    let mut invalid = Vec::new();
+    for category in categories {
+        match RedactCategory::from_config(category) {
+            Some(category) => parsed.push(category),
+            None => invalid.push(category.as_str()),
+        }
+    }
+    if !invalid.is_empty() {
+        anyhow::bail!(
+            "invalid memory.policy.redact_categories value(s): {}; expected secret, api_key, private_key, email, or phone",
+            invalid.join(",")
+        );
+    }
+    Ok(parsed)
+}
+
 impl<M: Memory> ScannedMemory<M> {
     pub fn new(inner: M, policy: &MemoryPolicyConfig) -> Self {
         Self {
@@ -130,24 +150,6 @@ impl<M: Memory> ScannedMemory<M> {
         self.scan_scope()
     }
 
-    fn redaction_categories(&self) -> anyhow::Result<Vec<RedactCategory>> {
-        let mut parsed = Vec::with_capacity(self.policy.redact_categories.len());
-        let mut invalid = Vec::new();
-        for category in &self.policy.redact_categories {
-            match RedactCategory::from_config(category) {
-                Some(category) => parsed.push(category),
-                None => invalid.push(category.as_str()),
-            }
-        }
-        if !invalid.is_empty() {
-            anyhow::bail!(
-                "invalid memory.policy.redact_categories value(s): {}; expected secret, api_key, private_key, email, or phone",
-                invalid.join(",")
-            );
-        }
-        Ok(parsed)
-    }
-
     /// Candidate count to request from the backend for a read-time filtered
     /// recall of `limit` rows. See [`READ_REFILL_MULTIPLIER`] for the bound.
     fn read_fetch_limit(limit: usize) -> usize {
@@ -169,7 +171,7 @@ impl<M: Memory> ScannedMemory<M> {
     ) -> anyhow::Result<String> {
         let mut persisted = content.to_string();
         if self.policy.redact_on_write {
-            let categories = self.redaction_categories()?;
+            let categories = redaction_categories(&self.policy.redact_categories)?;
             if !categories.is_empty() {
                 let (redacted, hits) = redact::redact(&persisted, &categories);
                 if !hits.is_empty() {

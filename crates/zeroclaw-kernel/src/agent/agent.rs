@@ -749,8 +749,8 @@ impl Drop for Agent {
     }
 }
 
-#[derive(Debug)]
 pub struct StreamedTurnSuccess {
+    pub memory_writes: zeroclaw_api::memory_traits::TurnMemoryWrites,
     pub response: String,
     pub new_messages: Vec<ConversationMessage>,
     /// Provider profile that served the final round.
@@ -766,6 +766,16 @@ pub struct StreamedTurnSuccess {
     /// Display-only accepted safeguard attribution. Callers choose the
     /// transport presentation; `new_messages` remains undecorated.
     pub safeguard_fallback: Option<zeroclaw_providers::SafeguardFallbackNotice>,
+}
+
+// The transcript can repeat a store body in its tool arguments.
+impl std::fmt::Debug for StreamedTurnSuccess {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StreamedTurnSuccess")
+            .field("memory_writes", &self.memory_writes)
+            .field("message_count", &self.new_messages.len())
+            .finish_non_exhaustive()
+    }
 }
 
 #[derive(Debug)]
@@ -5291,6 +5301,7 @@ impl Agent {
                         }),
                     },
                     Some(&repetition_guard),
+                    None,
                 )),
             ),
         );
@@ -5700,6 +5711,16 @@ impl Agent {
                 new_messages: Vec::new(),
             })?;
 
+        let mut memory_writes = self
+            .full_config()
+            .map(|config| &config.memory.policy)
+            .filter(|policy| policy.redact_on_write)
+            .map(|policy| {
+                zeroclaw_api::memory_traits::TurnMemoryWrites::with_redactions(
+                    &policy.redact_categories,
+                )
+            })
+            .unwrap_or_default();
         let mut new_msgs: Vec<ConversationMessage> = Vec::new();
         let pacing = self.turn_pacing();
         let repetition_guard =
@@ -5840,6 +5861,7 @@ impl Agent {
                 self.observer.record_event(&ObserverEvent::TurnComplete);
                 committed_response.push_str(&cached);
                 return Ok(StreamedTurnSuccess {
+                    memory_writes,
                     response: committed_response,
                     new_messages: new_msgs,
                     provider_name: selected_route.provider_name.clone(),
@@ -6106,6 +6128,7 @@ impl Agent {
                         carried_reported_usage.take(),
                         Some(&repetition_guard),
                         bridge_turn,
+                        Some(&mut memory_writes),
                     )),
                 ),
             );
@@ -6329,6 +6352,7 @@ impl Agent {
                         ),
                     };
                     return Ok(StreamedTurnSuccess {
+                        memory_writes,
                         response: committed_response,
                         new_messages: new_msgs,
                         provider_name: final_provider,
@@ -10795,6 +10819,67 @@ mod tests {
             }),
             reasoning_content: None,
         }
+    }
+
+    #[tokio::test]
+    async fn same_turn_writes_stay_with_the_streamed_agent_and_turn() {
+        let tmp = tempfile::tempdir().unwrap();
+        let db = Arc::new(zeroclaw_memory::SqliteMemory::new("sqlite", tmp.path()).unwrap());
+        let make = |owner: &str, body: &str| {
+            let mut response = round_response("", &["store"], 5);
+            response.tool_calls[0].name = "memory_store".into();
+            response.tool_calls[0].arguments =
+                serde_json::json!({"key":"same","content":body}).to_string();
+            let done = round_response("done", &[], 5);
+            let (mut agent, _, _) =
+                round_agent(vec![response, done.clone(), done], false, true, None);
+            agent.memory = Arc::new(zeroclaw_memory::AgentScopedMemory::new(
+                db.clone(),
+                owner,
+                [],
+            ));
+            agent.tools =
+                crate::tools::scoped::ScopedToolRegistry::from_raw_for_test(vec![Box::new(
+                    zeroclaw_tools::memory_store::MemoryStoreTool::new(
+                        agent.memory.clone(),
+                        Default::default(),
+                    ),
+                )]);
+            agent
+        };
+        let id = db.ensure_agent_uuid("writer").await.unwrap();
+        let mut parent = make(&id, "foreground-body");
+        let mut child = make(&db.ensure_agent_uuid("child").await.unwrap(), "child-body");
+        let mut session = make(&id, "later-body");
+        let (tx, _rx) = tokio::sync::mpsc::channel(128);
+        let (first, other) = tokio::join!(
+            parent.turn_streamed_with_steering_state("save", tx.clone(), None, None),
+            child.turn_streamed_with_steering_state("save", tx.clone(), None, None)
+        );
+        let first = first.unwrap();
+        let later = session
+            .turn_streamed_with_steering_state("save", tx.clone(), None, None)
+            .await
+            .unwrap();
+        for (turn, expected) in [
+            (&first, "foreground-body"),
+            (&other.unwrap(), "child-body"),
+            (&later, "later-body"),
+        ] {
+            assert_eq!(
+                turn.memory_writes
+                    .entries()
+                    .map(|(v, _)| v)
+                    .collect::<Vec<_>>(),
+                [expected]
+            );
+            assert!(!format!("{turn:?}").contains(expected));
+        }
+        let empty = parent
+            .turn_streamed_with_steering_state("next", tx, None, None)
+            .await
+            .unwrap();
+        assert_eq!(empty.memory_writes.entries().count(), 0);
     }
 
     fn round_agent(

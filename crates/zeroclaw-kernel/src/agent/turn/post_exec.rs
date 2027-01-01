@@ -10,6 +10,48 @@ use zeroclaw_tool_call_parser::ParsedToolCall;
 
 type OrderedOutcome = Option<(String, Option<String>, ToolExecutionOutcome)>;
 
+/// Use only executor completions and their final prepared arguments. Approval
+/// replacements never reach this slice. Consume store metadata before SOP binding.
+pub(crate) fn collect_memory_writes(
+    writes: Option<&mut zeroclaw_api::memory_traits::TurnMemoryWrites>,
+    calls: &[ParsedToolCall],
+    completed: &mut [CompletedToolExecution],
+    parallel: bool,
+) {
+    let mut stores = Vec::new();
+    let mut invalidated = false;
+    for (call, execution) in calls.iter().zip(completed) {
+        if !execution.native_memory || !execution.outcome.success {
+            continue;
+        }
+        match execution.executed_tool_name.as_deref() {
+            Some("memory_forget" | "memory_purge") => invalidated = true,
+            Some("memory_store") => {
+                let Some(data) = execution.outcome.output_data.take() else {
+                    continue;
+                };
+                let args = &call.arguments;
+                let category = args["category"].as_str().unwrap_or("core");
+                if let (Some(key), Some(body)) = (args["key"].as_str(), args["content"].as_str())
+                    && data["action"] == "store"
+                    && data["key"] == key
+                    && data["category"] == category
+                {
+                    stores.push((key, (category == "core").then_some(body)));
+                }
+            }
+            _ => {}
+        }
+    }
+    if let Some(writes) = writes {
+        if invalidated {
+            writes.invalidate();
+        } else {
+            writes.record_batch(stores, parallel);
+        }
+    }
+}
+
 /// Save settled outcomes before any notification can suspend the turn.
 pub(crate) fn store_executed_outcomes(
     indices: &[usize],

@@ -43,7 +43,27 @@ impl MemoryStrategy for DefaultMemoryStrategy {
         model: &str,
         temperature: Option<f64>,
     ) -> anyhow::Result<()> {
-        zeroclaw_memory::consolidation::consolidate_turn(
+        self.consolidate_turn_with_writes(
+            user_message,
+            assistant_response,
+            provider,
+            model,
+            temperature,
+            &Default::default(),
+        )
+        .await
+    }
+
+    async fn consolidate_turn_with_writes(
+        &self,
+        user_message: &str,
+        assistant_response: &str,
+        provider: &dyn ModelProvider,
+        model: &str,
+        temperature: Option<f64>,
+        writes: &zeroclaw_api::memory_traits::TurnMemoryWrites,
+    ) -> anyhow::Result<()> {
+        zeroclaw_memory::consolidation::consolidate_turn_with_writes(
             provider,
             model,
             temperature,
@@ -51,6 +71,8 @@ impl MemoryStrategy for DefaultMemoryStrategy {
             &self.memory_config,
             user_message,
             assistant_response,
+            writes,
+            &mut Default::default(),
         )
         .await
     }

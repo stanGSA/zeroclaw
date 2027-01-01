@@ -212,6 +212,7 @@ mod tests {
                         receipt: None,
                     },
                     executed_tool_name: Some("file_read".into()),
+                    native_memory: false,
                     loop_refused: false,
                 })
                 .collect();

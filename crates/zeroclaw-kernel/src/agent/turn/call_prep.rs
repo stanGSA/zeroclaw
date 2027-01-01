@@ -12,6 +12,7 @@ use super::events::{
 use super::outcome::ToolLoopCancelled;
 use super::redact::scrub_credentials;
 use crate::agent::tool_execution::ToolExecutionOutcome;
+use crate::agent::tool_execution::log_arguments;
 use crate::util::truncate_with_ellipsis;
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -100,7 +101,7 @@ async fn record_duplicate_tool_call(
                     "model": ctx.model,
                     "iteration": iteration + 1,
                     "tool": tool_name,
-                    "arguments": scrub_credentials(&tool_args.to_string()),
+                    "arguments": scrub_credentials(&log_arguments(tool_name, tool_args).to_string()),
                     "result": duplicate,
                     "deduplicated": true,
                     "trace_id": ctx.turn_id,
@@ -149,7 +150,7 @@ async fn record_skipped_after_question(
                     "iteration": iteration + 1,
                     "tool": tool_name,
                     "blocking_tool": blocking_tool,
-                    "arguments": scrub_credentials(&tool_args.to_string()),
+                    "arguments": scrub_credentials(&log_arguments(tool_name, tool_args).to_string()),
                     "result": skipped,
                     "trace_id": ctx.turn_id,
                 })),
@@ -344,7 +345,7 @@ pub(crate) async fn prepare_tool_calls(
                                 "model": ctx.model,
                                 "iteration": iteration + 1,
                                 "tool": call.name,
-                                "arguments": scrub_credentials(&tool_args.to_string()),
+                                "arguments": scrub_credentials(&log_arguments(&tool_name, &tool_args).to_string()),
                                 "result": cancelled,
                                 "trace_id": ctx.turn_id,
                             })),
@@ -483,7 +484,7 @@ pub(crate) async fn prepare_tool_calls(
                             "model": ctx.model,
                             "iteration": iteration + 1,
                             "tool": tool_name.clone(),
-                            "arguments": scrub_credentials(&tool_args.to_string()),
+                            "arguments": scrub_credentials(&log_arguments(&tool_name, &tool_args).to_string()),
                             "result": repeated,
                             "trace_id": ctx.turn_id,
                         })),
@@ -651,7 +652,7 @@ pub(crate) async fn prepare_tool_calls(
                         "model": ctx.model,
                         "iteration": iteration + 1,
                         "tool": tool_name.clone(),
-                        "arguments": scrub_credentials(&tool_args.to_string()),
+                        "arguments": scrub_credentials(&log_arguments(&tool_name, &tool_args).to_string()),
                         "trace_id": ctx.turn_id,
                     })),
                 "tool_call_start"
@@ -865,6 +866,7 @@ mod tests {
             &prepared.executable_calls,
             vec![crate::agent::tool_execution::CompletedToolExecution {
                 executed_tool_name: Some("test_tool".into()),
+                native_memory: false,
                 loop_refused: false,
                 outcome: ToolExecutionOutcome {
                     output: "ok".to_string(),
@@ -1271,6 +1273,10 @@ mod tests {
         )
         .await
         .expect("preparation completes with the cancelled call recorded");
+        assert!(
+            prepared.executable_calls.is_empty(),
+            "no executor evidence for a turn write"
+        );
 
         let (_, _, outcome) = prepared.ordered_results[0]
             .as_ref()
@@ -1381,6 +1387,7 @@ mod tests {
                 let output = if ordinary { "public" } else { marker };
                 CompletedToolExecution {
                     executed_tool_name: Some(call.name.clone()),
+                    native_memory: false,
                     loop_refused: false,
                     outcome: ToolExecutionOutcome {
                         output: output.into(),
@@ -1530,6 +1537,7 @@ mod tests {
             &prepared.executable_calls,
             vec![CompletedToolExecution {
                 executed_tool_name: Some("session_prompt_set".into()),
+                native_memory: false,
                 loop_refused: false,
                 outcome: ToolExecutionOutcome {
                     output: "private result".to_string(),
@@ -1612,6 +1620,7 @@ mod tests {
                 &prepared.executable_calls,
                 vec![CompletedToolExecution {
                     executed_tool_name: Some(target.into()),
+                    native_memory: false,
                     loop_refused: false,
                     outcome: ToolExecutionOutcome {
                         output: marker.to_string(),
@@ -1723,6 +1732,7 @@ mod tests {
             &prepared.executable_calls,
             vec![crate::agent::tool_execution::CompletedToolExecution {
                 executed_tool_name: Some("test_tool".into()),
+                native_memory: false,
                 loop_refused: false,
                 outcome: ToolExecutionOutcome {
                     output: "ok".to_string(),
@@ -1804,6 +1814,7 @@ mod tests {
             .map(
                 |(index, name)| crate::agent::tool_execution::CompletedToolExecution {
                     executed_tool_name: name.map(str::to_owned),
+                    native_memory: false,
                     loop_refused: index == 1,
                     outcome: ToolExecutionOutcome {
                         output: "failed or refused".into(),
@@ -2014,6 +2025,10 @@ mod tests {
         )
         .await
         .expect("preparation completes with the denied call recorded");
+        assert!(
+            prepared.executable_calls.is_empty(),
+            "no executor evidence for a turn write"
+        );
 
         let (_, _, outcome) = prepared.ordered_results[0]
             .as_ref()
@@ -2271,6 +2286,10 @@ mod tests {
         )
         .await
         .expect("preparation completes with the replaced call recorded");
+        assert!(
+            prepared.executable_calls.is_empty(),
+            "no executor evidence for a turn write"
+        );
 
         let (_, _, outcome) = prepared.ordered_results[0]
             .as_ref()
