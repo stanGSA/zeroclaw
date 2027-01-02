@@ -1,0 +1,24 @@
+[package]
+name = "pr1-retest"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1"
+async-trait = "0.1"
+parking_lot = "0.12"
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+rusqlite = { version = "0.41", features = ["bundled", "fallible_uint"] }
+tempfile = "3"
+zeroclaw-config = { path = "../../../../turn-write-list/crates/zeroclaw-config" }
+zeroclaw-memory = { path = "../../../../turn-write-list/crates/zeroclaw-memory" }
+zeroclaw-providers = { path = "../../../../turn-write-list/crates/zeroclaw-providers" }
+zeroclaw-api = { path = "../../../../turn-write-list/crates/zeroclaw-api" }
+
+[[bin]]
+name = "pr1-retest"
+path = "main.rs"
+
+# Keep the PR 1 worker independent of the frozen evaluator's Cargo workspace.
+[workspace]

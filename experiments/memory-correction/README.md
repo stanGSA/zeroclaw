@@ -111,3 +111,7 @@ Offline is the default. Live mode requires explicit `--live`, `--model`, a posit
 For local llama.cpp the chat server binds to loopback and serves TLS directly using `--ssl-cert-file` and `--ssl-key-file` with `--api-key-file` authentication. Point the test URL at its HTTPS API prefix. Supply the matching trusted local certificate through `SSL_CERT_FILE` in the evaluation process. The address must match the certificate SAN. Python verifies the certificate and hostname normally. The worker only uses plain HTTP on the isolated, per-job loopback hop to its authenticated Python gateway. No HTTPS check is disabled. Keep certificates, keys, local paths and logs outside Git.
 
 Only the Python process can forward authenticated loopback requests to those fixed routes. The shared request ceiling includes embedding calls and repair attempts. It cannot enforce a currency limit. Agree on model versions, prices, spending controls, review rules and acceptance thresholds before enabling a live run. No supplier, cost limit or live result is selected by the offline checks.
+
+## PR 1 background replay
+
+The [standalone replay](./pr1/README.md) checks the 30 triggered background cases against the separate turn-write-list implementation. It also summarizes the published per-case results without raw observations or model calls.
