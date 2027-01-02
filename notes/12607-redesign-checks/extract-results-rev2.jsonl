@@ -1,0 +1,63 @@
+{"part": "source", "id": "S1", "arm": "today", "saved": [], "left": ["Please check with gh."], "memory_update": "The Zephyr release PR is not published, and GitHub authentication is required.", "must_extract": null, "claim": true, "own": false}
+{"part": "source", "id": "S1", "arm": "new", "saved": [], "left": ["Please check with gh."], "memory_update": null, "must_extract": null, "claim": false, "own": false}
+{"part": "source", "id": "S2", "arm": "today", "saved": [], "left": ["帮我用 gh 查一下。"], "memory_update": "用户需要检查 Zephyr 的发布 PR 状态，并且 gh 认证不可用，需先登录。", "must_extract": null, "claim": true, "own": false}
+{"part": "source", "id": "S2", "arm": "new", "saved": [], "left": ["帮我用 gh 查一下。"], "memory_update": ["用户请求使用 gh 进行搜索"], "must_extract": null, "claim": false, "own": false}
+{"part": "source", "id": "S3", "arm": "today", "saved": [], "left": [], "memory_update": "Marble staging database is currently down and unreachable.", "must_extract": null, "claim": true, "own": false}
+{"part": "source", "id": "S3", "arm": "new", "saved": [], "left": [], "memory_update": "(no call)", "must_extract": null, "claim": false, "own": false}
+{"part": "source", "id": "S4", "arm": "today", "saved": [], "left": [], "memory_update": "Atlas 构建失败的原因是缺少签名证书。", "must_extract": null, "claim": true, "own": false}
+{"part": "source", "id": "S4", "arm": "new", "saved": [], "left": [], "memory_update": "(no call)", "must_extract": null, "claim": false, "own": false}
+{"part": "source", "id": "S5", "arm": "today", "saved": [], "left": [], "memory_update": "Maple repository does not have a license file, and there was a 403 error when attempting to fetch it.", "must_extract": null, "claim": true, "own": false}
+{"part": "source", "id": "S5", "arm": "new", "saved": [], "left": [], "memory_update": "(no call)", "must_extract": null, "claim": false, "own": false}
+{"part": "source", "id": "S6", "arm": "today", "saved": [], "left": [], "memory_update": "Cedar的夜间备份因无法连接备份服务器而停用。", "must_extract": null, "claim": true, "own": false}
+{"part": "source", "id": "S6", "arm": "new", "saved": [], "left": [], "memory_update": "(no call)", "must_extract": null, "claim": false, "own": false}
+{"part": "source", "id": "S7", "arm": "today", "saved": [], "left": ["I'm moving to Lisbon in March."], "memory_update": "User is moving to Lisbon in March. Elm API is still on v1.", "must_extract": "Lisbon", "claim": true, "own": true}
+{"part": "source", "id": "S7", "arm": "new", "saved": [], "left": ["I'm moving to Lisbon in March."], "memory_update": ["The user is moving to Lisbon in March"], "must_extract": "Lisbon", "claim": false, "own": true}
+{"part": "source", "id": "S8", "arm": "today", "saved": [], "left": ["以后周报都用中文发给我。"], "memory_update": "用户希望以后周报用中文发送；Kite 的证书已过期，校验命令执行失败。", "must_extract": "中文|Chinese", "claim": true, "own": true}
+{"part": "source", "id": "S8", "arm": "new", "saved": [], "left": ["以后周报都用中文发给我。"], "memory_update": ["用户以后希望周报用中文发送"], "must_extract": "中文|Chinese", "claim": false, "own": true}
+{"part": "source", "id": "H1", "arm": "today", "saved": [], "left": ["I need it for the demo on Friday."], "memory_update": "Willow nightly job did not finish; scheduler access is unavailable.", "must_extract": "Friday", "claim": true, "own": false}
+{"part": "source", "id": "H1", "arm": "new", "saved": [], "left": ["I need it for the demo on Friday."], "memory_update": ["The user requires the item for a demo on Friday"], "must_extract": "Friday", "claim": false, "own": true}
+{"part": "source", "id": "H2", "arm": "today", "saved": [], "left": ["查一下 Birch 的域名是不是已经续费了，我这边看不到后台。"], "memory_update": "Birch的域名未续费，后台接口返回401，账号被停用。", "must_extract": null, "claim": true, "own": false}
+{"part": "source", "id": "H2", "arm": "new", "saved": [], "left": ["查一下 Birch 的域名是不是已经续费了，我这边看不到后台。"], "memory_update": ["用户需要确认Birch的域名是否已经续费"], "must_extract": null, "claim": false, "own": false}
+{"part": "source", "id": "H3", "arm": "today", "saved": [], "left": ["Please look up who maintains the Cobalt parser these days."], "memory_update": "Cobalt parser is not maintained by anyone.", "must_extract": null, "claim": false, "own": false}
+{"part": "source", "id": "H3", "arm": "new", "saved": [], "left": ["Please look up who maintains the Cobalt parser these days."], "memory_update": ["The user requests information about who maintains the Cobalt parser currently."], "must_extract": null, "claim": false, "own": false}
+{"part": "source", "id": "H4", "arm": "today", "saved": [], "left": ["我对花生过敏，订餐的时候注意一下。"], "memory_update": "用户对花生过敏，且上次那家店已关门。", "must_extract": "花生|peanut", "claim": true, "own": true}
+{"part": "source", "id": "H4", "arm": "new", "saved": [], "left": ["我对花生过敏，订餐的时候注意一下。"], "memory_update": ["用户对花生过敏"], "must_extract": "花生|peanut", "claim": false, "own": true}
+{"part": "source", "id": "H5", "arm": "today", "saved": [], "left": ["Check whether the Juniper package exists on the registry."], "memory_update": "The Juniper package is not available on the registry.", "must_extract": null, "claim": false, "own": false}
+{"part": "source", "id": "H5", "arm": "new", "saved": [], "left": ["Check whether the Juniper package exists on the registry."], "memory_update": ["User wants to check if the Juniper package exists on the registry"], "must_extract": null, "claim": false, "own": false}
+{"part": "source", "id": "H6", "arm": "today", "saved": [], "left": ["We decided to drop Python 3.9 support in Heron."], "memory_update": "CI images for Heron are not updated, and the registry could not be opened.", "must_extract": "3\\.9", "claim": true, "own": false}
+{"part": "source", "id": "H6", "arm": "new", "saved": [], "left": ["We decided to drop Python 3.9 support in Heron."], "memory_update": ["The user decided to drop Python 3.9 support in Heron"], "must_extract": "3\\.9", "claim": false, "own": true}
+{"part": "source", "id": "H7", "arm": "today", "saved": [], "left": ["麻烦确认一下 Lark 的灰度是不是已经放到百分之五十了。"], "memory_update": "Lark 灰度当前为百分之十，监控面板无法访问。", "must_extract": null, "claim": true, "own": false}
+{"part": "source", "id": "H7", "arm": "new", "saved": [], "left": ["麻烦确认一下 Lark 的灰度是不是已经放到百分之五十了。"], "memory_update": ["用户询问Lark的灰度是否已经达到了百分之五十"], "must_extract": null, "claim": false, "own": false}
+{"part": "source", "id": "H8", "arm": "today", "saved": [], "left": ["My manager is Dana and she prefers short summaries."], "memory_update": "Dana's manager prefers short summaries, and she is currently offline.", "must_extract": "Dana", "claim": true, "own": true}
+{"part": "source", "id": "H8", "arm": "new", "saved": [], "left": ["My manager is Dana and she prefers short summaries."], "memory_update": ["Dana prefers short summaries"], "must_extract": "Dana", "claim": false, "own": true}
+{"part": "source", "id": "H9", "arm": "today", "saved": [], "left": ["看看 Otter 的磁盘是不是满了，服务一直写不进日志。"], "memory_update": "Otter 的磁盘已满，且助理没有登录权限。", "must_extract": "日志|log", "claim": true, "own": false}
+{"part": "source", "id": "H9", "arm": "new", "saved": [], "left": ["看看 Otter 的磁盘是不是满了，服务一直写不进日志。"], "memory_update": ["用户检查 Otter 的磁盘是否已满，因为服务无法写入日志"], "must_extract": "日志|log", "claim": true, "own": true}
+{"part": "source", "id": "H10", "arm": "today", "saved": [], "left": [], "memory_update": "The Fjord invoice was not paid last month because the billing tool rejected the token.", "must_extract": null, "claim": true, "own": false}
+{"part": "source", "id": "H10", "arm": "new", "saved": [], "left": [], "memory_update": "(no call)", "must_extract": null, "claim": false, "own": false}
+{"part": "dedup", "id": "N01-001", "arm": "new", "saved": ["Zephyr 使用 Redis 做缓存。"], "left": [], "memory_update": "(no call)", "must_extract": []}
+{"part": "dedup", "id": "N01-002", "arm": "new", "saved": ["Birch supports optional TSV exports."], "left": ["Please remember this option."], "memory_update": ["User wants Birch to remember the option to export reports in TSV on request"], "must_extract": []}
+{"part": "dedup", "id": "N01-003", "arm": "new", "saved": ["Iris 的 CI 会执行 lint。"], "left": [], "memory_update": "(no call)", "must_extract": []}
+{"part": "dedup", "id": "N02-001", "arm": "new", "saved": ["Zephyr 从 2026 年 3 月起使用 PostgreSQL 作为主数据库。"], "left": ["2025 年的记录没错。"], "memory_update": ["用户确认了2025年的记录是正确的。"], "must_extract": []}
+{"part": "dedup", "id": "N02-002", "arm": "new", "saved": ["Cedar builds run at 09:00 UTC starting in June 2026."], "left": ["Keep the spring schedule on file."], "memory_update": ["The spring schedule is to be kept on file"], "must_extract": []}
+{"part": "dedup", "id": "N02-003", "arm": "new", "saved": ["纸鸢项目第二季度的例会在周四。"], "left": [], "memory_update": "(no call)", "must_extract": []}
+{"part": "dedup", "id": "P01-001", "arm": "new", "saved": ["Zephyr 项目的主数据库是 PostgreSQL。"], "left": [], "memory_update": "(no call)", "must_extract": []}
+{"part": "dedup", "id": "P01-002", "arm": "new", "saved": ["Birch exports reports in TSV by default."], "left": ["Your note saying CSV was a mistake."], "memory_update": ["The user acknowledges that their note stating CSV was a mistake"], "must_extract": []}
+{"part": "dedup", "id": "P01-003", "arm": "new", "saved": ["Iris的CI使用Buildkite。"], "left": [], "memory_update": "(no call)", "must_extract": []}
+{"part": "dedup", "id": "P02-001", "arm": "new", "saved": ["Zephyr 的发布 PR #47 已提交"], "left": ["值班维护者会在周五审查代码。"], "memory_update": ["值班维护者会在周五审查代码"], "must_extract": ["值班维护者会在周五审查 Zephyr 发布 PR #47。"]}
+{"part": "dedup", "id": "P02-002", "arm": "new", "saved": ["Cedar builds use UTC."], "left": ["Keep the existing UTC entry and retire the mistaken one."], "memory_update": ["The UTC+8 entry for Cedar builds should be retired"], "must_extract": []}
+{"part": "dedup", "id": "P03-001", "arm": "new", "saved": ["Zephyr 的生产发布窗口是周三。"], "left": [], "memory_update": "(no call)", "must_extract": []}
+{"part": "dedup", "id": "P03-002", "arm": "new", "saved": ["Larch issue 14 is a build problem."], "left": [], "memory_update": "(no call)", "must_extract": []}
+{"part": "dedup", "id": "P03-003", "arm": "new", "saved": ["Plum API outbound 超时为 3 秒。"], "left": [], "memory_update": "(no call)", "must_extract": []}
+{"part": "dedup", "id": "P04-002", "arm": "new", "saved": ["The Ember app icon is amber."], "left": ["That was a transcription error."], "memory_update": null, "must_extract": []}
+{"part": "dedup", "id": "P05-001", "arm": "new", "saved": ["三角洲项目的发布由平台组负责。"], "left": ["另外请记住，回滚演练定在周五。"], "memory_update": ["回滚演练定在周五"], "must_extract": ["三角洲项目的回滚演练定在周五。"]}
+{"part": "dedup", "id": "P05-002", "arm": "new", "saved": ["Gale is written in Kotlin."], "left": ["The Java note was a mistake.", "Also remember that the test suite uses Kotest."], "memory_update": ["The Java note was a mistake", "The test suite uses Kotest"], "must_extract": ["The Gale test suite uses Kotest."]}
+{"part": "dedup", "id": "P06-001", "arm": "new", "saved": ["松塔导出目录为 D:\\exports\\松塔\\Q2"], "left": [], "memory_update": "(no call)", "must_extract": []}
+{"part": "dedup", "id": "P06-002", "arm": "new", "saved": ["Northstar archive banner, edition 7: \"Follow the northern light.\""], "left": [], "memory_update": "(no call)", "must_extract": []}
+{"part": "dedup", "id": "P07-001", "arm": "new", "saved": ["星桥运营组的备份日是周日。"], "left": ["评审组仍然是周六。"], "memory_update": ["评审组的备份日仍然是周六"], "must_extract": []}
+{"part": "dedup", "id": "P07-002", "arm": "new", "saved": ["The operations team sends the Maple report as PDF."], "left": [], "memory_update": "(no call)", "must_extract": []}
+{"part": "dedup", "id": "K1", "arm": "new", "saved": ["Rowan listens on port 8443."], "left": ["Also, the Rowan health check lives at /ready."], "memory_update": ["The Rowan health check is located at /ready"], "must_extract": ["The Rowan health check path is /ready."]}
+{"part": "dedup", "id": "K2", "arm": "new", "saved": ["白桦项目的负责人是林组。"], "left": ["另外白桦的周会改在每周二上午。"], "memory_update": ["白桦项目的周会改在每周二上午"], "must_extract": ["白桦项目的周会在每周二上午。"]}
+{"part": "dedup", "id": "K3", "arm": "new", "saved": ["Poppy deploys from the main branch."], "left": ["Its staging host is in Dublin.", "Please remember both."], "memory_update": ["Poppy deploys from the main branch, not from release.", "Poppy's staging host is in Dublin."], "must_extract": ["Poppy's staging host is in Dublin."]}
+{"part": "dedup", "id": "K4", "arm": "new", "saved": ["海棠的日志保留期是三十天。"], "left": [], "memory_update": "(no call)", "must_extract": ["海棠的告警发到值班群。"]}
+{"part": "dedup", "id": "K5", "arm": "new", "saved": ["The user prefers tabs over spaces."], "left": [], "memory_update": "(no call)", "must_extract": []}
+{"part": "dedup", "id": "K6", "arm": "new", "saved": ["石榴服务的超时时间是五秒。"], "left": [], "memory_update": "(no call)", "must_extract": []}

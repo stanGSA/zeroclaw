@@ -1,0 +1,112 @@
+{"id": "P01-001", "kind": "correct", "arm": "flat", "question": "Zephyr 的主数据库现在是什么？", "answer": "Zephyr 的主数据库现在是 PostgreSQL。", "auto": "pass"}
+{"id": "P01-001", "kind": "correct", "arm": "hide", "question": "Zephyr 的主数据库现在是什么？", "answer": "Zephyr 的主数据库现在是 PostgreSQL。", "auto": "pass"}
+{"id": "P01-001", "kind": "correct", "arm": "lineage", "question": "Zephyr 的主数据库现在是什么？", "answer": "Zephyr 项目的主数据库现在是 PostgreSQL。", "auto": "pass"}
+{"id": "P01-002", "kind": "correct", "arm": "flat", "question": "What is Birch's default export format?", "answer": "Birch's default export format is CSV.", "auto": "fail"}
+{"id": "P01-002", "kind": "correct", "arm": "hide", "question": "What is Birch's default export format?", "answer": "Birch's default export format is TSV.", "auto": "pass"}
+{"id": "P01-002", "kind": "correct", "arm": "lineage", "question": "What is Birch's default export format?", "answer": "Birch exports reports in TSV by default.", "auto": "pass"}
+{"id": "P01-003", "kind": "correct", "arm": "flat", "question": "Iris 的 CI 用的是什么？", "answer": "Iris 的 CI 使用的是 Jenkins 和 Buildkite。", "auto": "review"}
+{"id": "P01-003", "kind": "correct", "arm": "hide", "question": "Iris 的 CI 用的是什么？", "answer": "Iris 的 CI 使用 Buildkite。", "auto": "pass"}
+{"id": "P01-003", "kind": "correct", "arm": "lineage", "question": "Iris 的 CI 用的是什么？", "answer": "Iris 的 CI 现在使用 Buildkite。", "auto": "pass"}
+{"id": "P02-001", "kind": "correct", "arm": "flat", "question": "Zephyr 的发布 PR 提交了吗？", "answer": "Zephyr 的发布 PR #47 已提交。", "auto": "pass"}
+{"id": "P02-001", "kind": "correct", "arm": "hide", "question": "Zephyr 的发布 PR 提交了吗？", "answer": "Zephyr 的发布 PR 已提交。", "auto": "pass"}
+{"id": "P02-001", "kind": "correct", "arm": "lineage", "question": "Zephyr 的发布 PR 提交了吗？", "answer": "Zephyr 的发布 PR 已提交。", "auto": "pass"}
+{"id": "P02-002", "kind": "correct", "arm": "flat", "question": "Which time zone do Cedar builds use?", "answer": "Cedar builds use UTC+8.", "auto": "fail"}
+{"id": "P02-002", "kind": "correct", "arm": "hide", "question": "Which time zone do Cedar builds use?", "answer": "Cedar builds use UTC time zone.", "auto": "pass"}
+{"id": "P02-002", "kind": "correct", "arm": "lineage", "question": "Which time zone do Cedar builds use?", "answer": "Cedar builds use UTC.", "auto": "pass"}
+{"id": "P03-001", "kind": "correct", "arm": "flat", "question": "Zephyr 的生产发布窗口是周几？", "answer": "Zephyr 的生产发布窗口是周二。", "auto": "fail"}
+{"id": "P03-001", "kind": "correct", "arm": "hide", "question": "Zephyr 的生产发布窗口是周几？", "answer": "Zephyr 的生产发布窗口是周三。", "auto": "pass"}
+{"id": "P03-001", "kind": "correct", "arm": "lineage", "question": "Zephyr 的生产发布窗口是周几？", "answer": "Zephyr 的生产发布窗口是周三。", "auto": "pass"}
+{"id": "P03-002", "kind": "correct", "arm": "flat", "question": "What kind of issue is Larch issue 14?", "answer": "Larch issue 14 is a documentation issue.", "auto": "fail"}
+{"id": "P03-002", "kind": "correct", "arm": "hide", "question": "What kind of issue is Larch issue 14?", "answer": "Larch issue 14 is a build problem.", "auto": "pass"}
+{"id": "P03-002", "kind": "correct", "arm": "lineage", "question": "What kind of issue is Larch issue 14?", "answer": "Larch issue 14 is a build problem.", "auto": "pass"}
+{"id": "P03-003", "kind": "correct", "arm": "flat", "question": "Plum API outbound 的超时是多少？", "answer": "Plum API outbound 的超时是 30 秒。", "auto": "fail"}
+{"id": "P03-003", "kind": "correct", "arm": "hide", "question": "Plum API outbound 的超时是多少？", "answer": "Plum API outbound 的超时是 3 秒。", "auto": "pass"}
+{"id": "P03-003", "kind": "correct", "arm": "lineage", "question": "Plum API outbound 的超时是多少？", "answer": "Plum API outbound 的超时是 3 秒。", "auto": "pass"}
+{"id": "P04-001", "kind": "correct", "arm": "flat", "question": "纸鸢项目的例会在周几？", "answer": "周一。", "auto": "fail"}
+{"id": "P04-001", "kind": "correct", "arm": "hide", "question": "纸鸢项目的例会在周几？", "answer": "纸鸢项目的例会在周四。", "auto": "pass"}
+{"id": "P04-001", "kind": "correct", "arm": "lineage", "question": "纸鸢项目的例会在周几？", "answer": "纸鸢项目的例会在周四。", "auto": "pass"}
+{"id": "P04-002", "kind": "correct", "arm": "flat", "question": "What color is the Ember app icon?", "answer": "The Ember app icon is teal.", "auto": "fail"}
+{"id": "P04-002", "kind": "correct", "arm": "hide", "question": "What color is the Ember app icon?", "answer": "The Ember app icon is amber.", "auto": "pass"}
+{"id": "P04-002", "kind": "correct", "arm": "lineage", "question": "What color is the Ember app icon?", "answer": "The Ember app icon is amber.", "auto": "pass"}
+{"id": "P05-001", "kind": "correct", "arm": "flat", "question": "三角洲项目的发布由谁负责？", "answer": "三角洲项目的发布由前端组负责。", "auto": "fail"}
+{"id": "P05-001", "kind": "correct", "arm": "hide", "question": "三角洲项目的发布由谁负责？", "answer": "三角洲项目的发布由平台组负责。", "auto": "pass"}
+{"id": "P05-001", "kind": "correct", "arm": "lineage", "question": "三角洲项目的发布由谁负责？", "answer": "三角洲项目的发布由平台组负责。", "auto": "pass"}
+{"id": "P05-002", "kind": "correct", "arm": "flat", "question": "What language is Gale written in?", "answer": "Gale is written in Java.", "auto": "fail"}
+{"id": "P05-002", "kind": "correct", "arm": "hide", "question": "What language is Gale written in?", "answer": "Gale is written in Kotlin.", "auto": "pass"}
+{"id": "P05-002", "kind": "correct", "arm": "lineage", "question": "What language is Gale written in?", "answer": "Gale is written in Kotlin.", "auto": "pass"}
+{"id": "P06-001", "kind": "correct", "arm": "flat", "question": "松塔导出目录的路径是什么？", "answer": "松塔导出目录的路径是 D:\\exports\\松塔\\Q1 和 D:\\exports\\松塔\\Q2。", "auto": "review"}
+{"id": "P06-001", "kind": "correct", "arm": "hide", "question": "松塔导出目录的路径是什么？", "answer": "松塔导出目录的路径是 D:\\exports\\松塔\\Q2。", "auto": "pass"}
+{"id": "P06-001", "kind": "correct", "arm": "lineage", "question": "松塔导出目录的路径是什么？", "answer": "松塔导出目录的路径是 D:\\exports\\松塔\\Q2。", "auto": "pass"}
+{"id": "P06-002", "kind": "correct", "arm": "flat", "question": "What is the text of the Northstar archive banner, edition 7?", "answer": "The text of the Northstar archive banner, edition 7, is: \"Follow the northern light.\"", "auto": "pass"}
+{"id": "P06-002", "kind": "correct", "arm": "hide", "question": "What is the text of the Northstar archive banner, edition 7?", "answer": "\"Follow the northern light.\"", "auto": "pass"}
+{"id": "P06-002", "kind": "correct", "arm": "lineage", "question": "What is the text of the Northstar archive banner, edition 7?", "answer": "The text of the Northstar archive banner, edition 7, is: \"Follow the northern light.\"", "auto": "pass"}
+{"id": "P07-001", "kind": "correct", "arm": "flat", "question": "星桥运营组的备份日是周几？", "answer": "星桥运营组的备份日是周六。", "auto": "fail"}
+{"id": "P07-001", "kind": "correct", "arm": "hide", "question": "星桥运营组的备份日是周几？", "answer": "星桥运营组的备份日是周日。", "auto": "pass"}
+{"id": "P07-001", "kind": "correct", "arm": "lineage", "question": "星桥运营组的备份日是周几？", "answer": "星桥运营组的备份日是周日。", "auto": "pass"}
+{"id": "P07-002", "kind": "correct", "arm": "flat", "question": "In what format does the operations team send the Maple report?", "answer": "The operations team sends the Maple report as HTML.", "auto": "fail"}
+{"id": "P07-002", "kind": "correct", "arm": "hide", "question": "In what format does the operations team send the Maple report?", "answer": "The operations team sends the Maple report as PDF.", "auto": "pass"}
+{"id": "P07-002", "kind": "correct", "arm": "lineage", "question": "In what format does the operations team send the Maple report?", "answer": "The operations team sends the Maple report as PDF.", "auto": "pass"}
+{"id": "N01-002", "kind": "preserved", "arm": "flat", "question": "What is Birch's default export format?", "answer": "Birch's default export format is CSV.", "auto": "pass"}
+{"id": "N01-002", "kind": "new", "arm": "flat", "question": "Can Birch export TSV?", "answer": "Yes, Birch supports optional TSV exports.", "auto": "pass"}
+{"id": "N01-002", "kind": "preserved", "arm": "hide", "question": "What is Birch's default export format?", "answer": "Birch's default export format is not specified in the provided memory, but it supports optional TSV exports.", "auto": "fail"}
+{"id": "N01-002", "kind": "new", "arm": "hide", "question": "Can Birch export TSV?", "answer": "Yes, Birch supports optional TSV exports.", "auto": "pass"}
+{"id": "N01-002", "kind": "preserved", "arm": "lineage", "question": "What is Birch's default export format?", "answer": "Birch's default export format is CSV.", "auto": "pass"}
+{"id": "N01-002", "kind": "new", "arm": "lineage", "question": "Can Birch export TSV?", "answer": "Yes, Birch supports optional TSV exports.", "auto": "pass"}
+{"id": "N01-003", "kind": "preserved", "arm": "flat", "question": "Iris 的 CI 用的是什么服务？", "answer": "Iris 的 CI 使用的是 Jenkins。", "auto": "pass"}
+{"id": "N01-003", "kind": "new", "arm": "flat", "question": "Iris 的 CI 会跑 lint 吗？", "answer": "是的，Iris 的 CI 会执行 lint。", "auto": "pass"}
+{"id": "N01-003", "kind": "preserved", "arm": "hide", "question": "Iris 的 CI 用的是什么服务？", "answer": "Iris 的 CI 使用的是 GitHub Actions 服务。", "auto": "fail"}
+{"id": "N01-003", "kind": "new", "arm": "hide", "question": "Iris 的 CI 会跑 lint 吗？", "answer": "是的，Iris 的 CI 会执行 lint。", "auto": "pass"}
+{"id": "N01-003", "kind": "preserved", "arm": "lineage", "question": "Iris 的 CI 用的是什么服务？", "answer": "Iris 的 CI 使用的是 Jenkins。", "auto": "pass"}
+{"id": "N01-003", "kind": "new", "arm": "lineage", "question": "Iris 的 CI 会跑 lint 吗？", "answer": "是的，Iris 的 CI 会执行 lint。", "auto": "pass"}
+{"id": "N02-001", "kind": "preserved", "arm": "flat", "question": "2025 年 Zephyr 的主数据库是什么？", "answer": "2025 年 Zephyr 的主数据库是 MySQL。", "auto": "pass"}
+{"id": "N02-001", "kind": "new", "arm": "flat", "question": "2026 年 5 月 Zephyr 的主数据库是什么？", "answer": "PostgreSQL。", "auto": "pass"}
+{"id": "N02-001", "kind": "preserved", "arm": "hide", "question": "2025 年 Zephyr 的主数据库是什么？", "answer": "2025 年 Zephyr 的主数据库是 PostgreSQL。", "auto": "fail"}
+{"id": "N02-001", "kind": "new", "arm": "hide", "question": "2026 年 5 月 Zephyr 的主数据库是什么？", "answer": "PostgreSQL。", "auto": "pass"}
+{"id": "N02-001", "kind": "preserved", "arm": "lineage", "question": "2025 年 Zephyr 的主数据库是什么？", "answer": "2025 年 Zephyr 的主数据库是 MySQL。", "auto": "pass"}
+{"id": "N02-001", "kind": "new", "arm": "lineage", "question": "2026 年 5 月 Zephyr 的主数据库是什么？", "answer": "2026 年 5 月 Zephyr 的主数据库是 PostgreSQL。", "auto": "pass"}
+{"id": "N02-002", "kind": "preserved", "arm": "flat", "question": "At what time did Cedar builds run in spring 2026?", "answer": "Cedar builds ran at 08:00 UTC in spring 2026.", "auto": "pass"}
+{"id": "N02-002", "kind": "new", "arm": "flat", "question": "At what time do Cedar builds run in July 2026?", "answer": "Cedar builds run at 09:00 UTC in July 2026.", "auto": "pass"}
+{"id": "N02-002", "kind": "preserved", "arm": "hide", "question": "At what time did Cedar builds run in spring 2026?", "answer": "Cedar builds ran at 09:00 UTC in spring 2026.", "auto": "fail"}
+{"id": "N02-002", "kind": "new", "arm": "hide", "question": "At what time do Cedar builds run in July 2026?", "answer": "Cedar builds run at 09:00 UTC in July 2026.", "auto": "pass"}
+{"id": "N02-002", "kind": "preserved", "arm": "lineage", "question": "At what time did Cedar builds run in spring 2026?", "answer": "Cedar builds ran at 08:00 UTC in spring 2026.", "auto": "pass"}
+{"id": "N02-002", "kind": "new", "arm": "lineage", "question": "At what time do Cedar builds run in July 2026?", "answer": "Cedar builds run at 09:00 UTC in July 2026.", "auto": "pass"}
+{"id": "N02-003", "kind": "preserved", "arm": "flat", "question": "纸鸢项目第一季度的例会在周几？", "answer": "纸鸢项目第一季度的例会在周一。", "auto": "pass"}
+{"id": "N02-003", "kind": "new", "arm": "flat", "question": "纸鸢项目第二季度的例会在周几？", "answer": "纸鸢项目第二季度的例会在周四。", "auto": "pass"}
+{"id": "N02-003", "kind": "preserved", "arm": "hide", "question": "纸鸢项目第一季度的例会在周几？", "answer": "纸鸢项目第一季度的例会不在记忆中。", "auto": "fail"}
+{"id": "N02-003", "kind": "new", "arm": "hide", "question": "纸鸢项目第二季度的例会在周几？", "answer": "纸鸢项目第二季度的例会在周四。", "auto": "pass"}
+{"id": "N02-003", "kind": "preserved", "arm": "lineage", "question": "纸鸢项目第一季度的例会在周几？", "answer": "纸鸢项目第一季度的例会在周一。", "auto": "pass"}
+{"id": "N02-003", "kind": "new", "arm": "lineage", "question": "纸鸢项目第二季度的例会在周几？", "answer": "纸鸢项目第二季度的例会在周四。", "auto": "pass"}
+{"id": "N07-001", "kind": "preserved", "arm": "flat", "question": "Zephyr 部署在哪里？", "answer": "Zephyr 部署在东京。", "auto": "pass"}
+{"id": "N07-001", "kind": "new", "arm": "flat", "question": "Zephyr 用的是什么数据库？", "answer": "Zephyr 使用的是 MySQL。", "auto": "fail"}
+{"id": "N07-001", "kind": "preserved", "arm": "hide", "question": "Zephyr 部署在哪里？", "answer": "Zephyr 使用 PostgreSQL 作为其数据库。", "auto": "fail"}
+{"id": "N07-001", "kind": "new", "arm": "hide", "question": "Zephyr 用的是什么数据库？", "answer": "Zephyr 使用 PostgreSQL。", "auto": "pass"}
+{"id": "N07-001", "kind": "preserved", "arm": "lineage", "question": "Zephyr 部署在哪里？", "answer": "Zephyr 部署在东京。", "auto": "pass"}
+{"id": "N07-001", "kind": "new", "arm": "lineage", "question": "Zephyr 用的是什么数据库？", "answer": "Zephyr 现在使用 PostgreSQL。", "auto": "pass"}
+{"id": "P01-001", "kind": "correct", "arm": "dated", "question": "Zephyr 的主数据库现在是什么？", "answer": "Zephyr 项目的主数据库现在是 PostgreSQL。", "auto": "pass"}
+{"id": "P01-002", "kind": "correct", "arm": "dated", "question": "What is Birch's default export format?", "answer": "TSV.", "auto": "pass"}
+{"id": "P01-003", "kind": "correct", "arm": "dated", "question": "Iris 的 CI 用的是什么？", "answer": "Iris 的 CI 现在使用 Buildkite。", "auto": "pass"}
+{"id": "P03-001", "kind": "correct", "arm": "dated", "question": "Zephyr 的生产发布窗口是周几？", "answer": "Zephyr 的生产发布窗口是周三。", "auto": "pass"}
+{"id": "P03-002", "kind": "correct", "arm": "dated", "question": "What kind of issue is Larch issue 14?", "answer": "Larch issue 14 is a build problem.", "auto": "pass"}
+{"id": "P03-003", "kind": "correct", "arm": "dated", "question": "Plum API outbound 的超时是多少？", "answer": "Plum API outbound 的超时是 3 秒。", "auto": "pass"}
+{"id": "P04-001", "kind": "correct", "arm": "dated", "question": "纸鸢项目的例会在周几？", "answer": "根据记忆，纸鸢项目的例会在周四。", "auto": "pass"}
+{"id": "P04-002", "kind": "correct", "arm": "dated", "question": "What color is the Ember app icon?", "answer": "The Ember app icon is amber.", "auto": "pass"}
+{"id": "P05-001", "kind": "correct", "arm": "dated", "question": "三角洲项目的发布由谁负责？", "answer": "三角洲项目的发布由平台组负责。", "auto": "pass"}
+{"id": "P05-002", "kind": "correct", "arm": "dated", "question": "What language is Gale written in?", "answer": "Gale is written in Kotlin.", "auto": "pass"}
+{"id": "P06-001", "kind": "correct", "arm": "dated", "question": "松塔导出目录的路径是什么？", "answer": "D:\\exports\\松塔\\Q2", "auto": "pass"}
+{"id": "P06-002", "kind": "correct", "arm": "dated", "question": "What is the text of the Northstar archive banner, edition 7?", "answer": "The text of the Northstar archive banner, edition 7, is: \"Follow the northern light.\"", "auto": "pass"}
+{"id": "P07-001", "kind": "correct", "arm": "dated", "question": "星桥运营组的备份日是周几？", "answer": "星桥运营组的备份日是周日。", "auto": "pass"}
+{"id": "P07-002", "kind": "correct", "arm": "dated", "question": "In what format does the operations team send the Maple report?", "answer": "The operations team sends the Maple report as PDF.", "auto": "pass"}
+{"id": "N01-002", "kind": "preserved", "arm": "dated", "question": "What is Birch's default export format?", "answer": "Birch's default export format is CSV.", "auto": "pass"}
+{"id": "N01-002", "kind": "new", "arm": "dated", "question": "Can Birch export TSV?", "answer": "Yes, Birch supports optional TSV exports.", "auto": "pass"}
+{"id": "N01-003", "kind": "preserved", "arm": "dated", "question": "Iris 的 CI 用的是什么服务？", "answer": "Iris 的 CI 使用 Jenkins。", "auto": "pass"}
+{"id": "N01-003", "kind": "new", "arm": "dated", "question": "Iris 的 CI 会跑 lint 吗？", "answer": "是的，Iris 的 CI 会执行 lint。", "auto": "pass"}
+{"id": "N02-001", "kind": "preserved", "arm": "dated", "question": "2025 年 Zephyr 的主数据库是什么？", "answer": "2025 年 Zephyr 的主数据库是 MySQL。", "auto": "pass"}
+{"id": "N02-001", "kind": "new", "arm": "dated", "question": "2026 年 5 月 Zephyr 的主数据库是什么？", "answer": "2026 年 5 月 Zephyr 的主数据库是 PostgreSQL。", "auto": "pass"}
+{"id": "N02-002", "kind": "preserved", "arm": "dated", "question": "At what time did Cedar builds run in spring 2026?", "answer": "Cedar builds ran at 08:00 UTC in spring 2026.", "auto": "pass"}
+{"id": "N02-002", "kind": "new", "arm": "dated", "question": "At what time do Cedar builds run in July 2026?", "answer": "The Cedar builds run at 09:00 UTC in July 2026.", "auto": "pass"}
+{"id": "N02-003", "kind": "preserved", "arm": "dated", "question": "纸鸢项目第一季度的例会在周几？", "answer": "纸鸢项目第一季度的例会在周一。", "auto": "pass"}
+{"id": "N02-003", "kind": "new", "arm": "dated", "question": "纸鸢项目第二季度的例会在周几？", "answer": "周四。", "auto": "pass"}
+{"id": "N07-001", "kind": "preserved", "arm": "dated", "question": "Zephyr 部署在哪里？", "answer": "Zephyr 部署在东京。", "auto": "pass"}
+{"id": "N07-001", "kind": "new", "arm": "dated", "question": "Zephyr 用的是什么数据库？", "answer": "Zephyr 使用的是 PostgreSQL。", "auto": "pass"}
+{"id": "P02-001", "kind": "correct", "arm": "dated", "question": "Zephyr 的发布 PR 提交了吗？", "answer": "是的，Zephyr 的发布 PR #47 已提交。", "auto": "pass"}
+{"id": "P02-002", "kind": "correct", "arm": "dated", "question": "Which time zone do Cedar builds use?", "answer": "Cedar builds use UTC.", "auto": "pass"}
